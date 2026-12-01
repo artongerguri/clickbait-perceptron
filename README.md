@@ -48,6 +48,12 @@ Discarded sparse, weighted-update, and interaction prototypes are absent from
 the final runtime. Exact feature matrices and decision scores were checked
 before and after this code simplification.
 
+Further cleanup removes the unused random-split helper and redundant perceptron
+state, reuses the final epoch's prediction parameters, and fits/transforms the
+calibration model's fitting subset in one step. The update order, averaging,
+validation rules, and calibration boundaries stay unchanged. All 207 tests pass;
+full-data predictions and decision scores match exactly before and after cleanup.
+
 ## Training-only selection and validation
 
 A fixed stratified 60/20/20 split of cleaned training data provided

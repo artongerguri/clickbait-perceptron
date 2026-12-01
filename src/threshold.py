@@ -64,10 +64,11 @@ class F1TunedPerceptron(ClassifierMixin, BaseEstimator):
             np.arange(len(y)), test_size=n_calibration,
             stratify=y, random_state=self.random_state,
         )
-        self.scaler_ = StandardScaler().fit(X[self.fit_indices_])
+        self.scaler_ = StandardScaler()
+        X_fit = self.scaler_.fit_transform(X[self.fit_indices_])
         self.model_ = AveragedPerceptron(
             max_epochs=self.max_epochs, random_state=self.random_state,
-        ).fit(self.scaler_.transform(X[self.fit_indices_]), y[self.fit_indices_])
+        ).fit(X_fit, y[self.fit_indices_])
         scores = self.model_.decision_function(self.scaler_.transform(X[self.calibration_indices_]))
         calibration_y = y[self.calibration_indices_]
         self.threshold_ = select_f1_threshold(calibration_y, scores)

@@ -12,7 +12,6 @@ from pathlib import Path
 
 import numpy as np
 import pandas as pd
-from sklearn.model_selection import train_test_split
 
 from .preprocessing import normalized_text_lower
 
@@ -100,19 +99,3 @@ def dataset_summary(headlines: np.ndarray, labels: np.ndarray) -> dict:
         "min_words": int(word_counts.min()),
         "max_words": int(word_counts.max()),
     }
-
-
-def split(
-    headlines: np.ndarray,
-    labels: np.ndarray,
-    test_size: float = 0.2,
-    random_state: int = 42,
-) -> tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray]:
-    """Stratified train/test split (preserves the class balance)."""
-    return train_test_split(
-        headlines,
-        labels,
-        test_size=test_size,
-        random_state=random_state,
-        stratify=labels,
-    )

@@ -1,21 +1,8 @@
-"""An averaged Perceptron classifier implemented from scratch with NumPy.
+"""NumPy binary perceptron with cached parameter averaging.
 
-The classic Perceptron (Rosenblatt, 1958) is an online, mistake-driven linear
-classifier. We implement the *averaged* variant (Freund & Schapire, 1999),
-which returns the average of all intermediate weight vectors instead of the last
-one. Averaging dramatically reduces variance and typically yields far better
-generalization at essentially no extra inference cost, while retaining a linear
-score that can be decomposed into named feature contributions. On standardized
-inputs, a coefficient describes a conditional score change with the other
-features held fixed. Correlated cues can redistribute magnitudes and signs, so
-coefficients do not establish causal effects or unique linguistic importance.
-
-The efficient averaging trick (a single cached accumulator rather than summing
-every intermediate weight vector) follows Hal Daumé III's formulation.
-
-The public API deliberately mirrors scikit-learn (`fit`/`predict`/`score`) so the
-model is a drop-in component in the evaluation pipeline and comparable to the
-high-dimensional linear baseline on equal footing.
+Update on non-positive signed margins; predict positive for scores strictly > 0.
+The averaging counter advances on every example, including non-updates, and
+includes the initial zero state (Hal Daumé III's cache convention).
 """
 
 from __future__ import annotations
@@ -27,37 +14,15 @@ from sklearn.base import BaseEstimator, ClassifierMixin
 
 
 class AveragedPerceptron(ClassifierMixin, BaseEstimator):
-    """Binary averaged Perceptron.
+    """Sklearn-compatible binary classifier with optional averaging and shuffling.
 
-    Parameters
-    ----------
-    max_epochs:
-        Maximum number of passes over the training data.
-    learning_rate:
-        Positive scale applied to each weight update. From zero initialization,
-        this rescales the parameters without changing the decision boundary
-        (up to floating-point effects).
-    shuffle:
-        Whether to reshuffle the data each epoch (recommended for online
-        learning to avoid ordering bias).
-    averaged:
-        If ``True`` use the averaged weights for prediction; otherwise use the
-        last weights (the vanilla Perceptron). Exposed so the report can compare
-        the two variants.
-    random_state:
-        Seed for reproducible shuffling.
-    verbose:
-        Print per-epoch update counts and training accuracy.
+    ``max_epochs`` caps passes; ``random_state`` seeds their order. A constant
+    positive ``learning_rate`` rescales the zero-initialized trajectory, apart
+    from numerical effects. ``verbose`` prints epoch diagnostics.
 
-    Attributes
-    ----------
-    w_ , b_:
-        Weight vector and bias used for prediction (averaged or last).
-    n_updates_:
-        Total number of mistakes (weight updates) made during training.
-    history_:
-        Dict with ``epoch_updates`` and ``epoch_train_accuracy`` lists, used for
-        convergence plots.
+    ``w_``/``b_`` hold prediction parameters; ``w_last_``/``b_last_`` retain the
+    final running parameters. ``history_`` records update counts and prediction
+    accuracy per epoch. ``n_updates_`` includes zero-margin update events.
     """
 
     def __init__(
@@ -76,9 +41,6 @@ class AveragedPerceptron(ClassifierMixin, BaseEstimator):
         self.random_state = random_state
         self.verbose = verbose
 
-    # ------------------------------------------------------------------ #
-    # Training                                                           #
-    # ------------------------------------------------------------------ #
     def fit(self, X: np.ndarray, y: np.ndarray) -> "AveragedPerceptron":
         """Fit on a finite 2D feature matrix and two distinct class labels."""
         if (
@@ -103,9 +65,8 @@ class AveragedPerceptron(ClassifierMixin, BaseEstimator):
 
         # Map the two class labels to {-1, +1} for the margin formulation.
         self.classes_ = classes
-        self._label_pos = self.classes_[1]
-        self._label_neg = self.classes_[0]
-        y_pm = np.where(y == self._label_pos, 1.0, -1.0)
+        positive = y == classes[1]
+        y_pm = np.where(positive, 1.0, -1.0)
 
         n_samples, n_features = X.shape
         self.n_features_in_ = n_features
@@ -147,7 +108,7 @@ class AveragedPerceptron(ClassifierMixin, BaseEstimator):
             else:
                 w_eff, b_eff = w, b
 
-            train_acc = self._accuracy_from_params(X, y_pm, w_eff, b_eff)
+            train_acc = np.mean((X @ w_eff + b_eff > 0.0) == positive)
             self.history_["epoch_updates"].append(int(updates))
             self.history_["epoch_train_accuracy"].append(float(train_acc))
 
@@ -157,27 +118,19 @@ class AveragedPerceptron(ClassifierMixin, BaseEstimator):
                     f"updates={updates:>6d}  train_acc={train_acc:.4f}"
                 )
 
-            # Convergence: a full pass with no mistakes => data linearly separated.
+            # A zero-update epoch separates training data with the running weights.
             if updates == 0:
                 if self.verbose:
                     print(f"  converged after {epoch + 1} epochs (0 updates).")
                 break
 
-        # Freeze the parameters used for prediction.
-        if self.averaged:
-            self.w_ = w - u / counter
-            self.b_ = b - beta / counter
-        else:
-            self.w_ = w.copy()
-            self.b_ = b
+        # Reuse the final epoch's parameters, keeping independent stored arrays.
+        self.w_, self.b_ = w_eff.copy(), b_eff
         self.w_last_, self.b_last_ = w.copy(), b
         return self
 
-    # ------------------------------------------------------------------ #
-    # Prediction                                                         #
-    # ------------------------------------------------------------------ #
     def decision_function(self, X: np.ndarray) -> np.ndarray:
-        """Signed distance-like score; ``> 0`` means the positive class."""
+        """Unbounded decision score; ``> 0`` means the positive class."""
         if not hasattr(self, "w_"):
             raise ValueError("The model is not fitted. Call fit before prediction.")
         X = self._validate_X(X, allow_empty=True)
@@ -198,9 +151,6 @@ class AveragedPerceptron(ClassifierMixin, BaseEstimator):
         labels = self._validate_y(y, predictions.size)
         return float(np.mean(predictions == labels))
 
-    # ------------------------------------------------------------------ #
-    # Helpers                                                            #
-    # ------------------------------------------------------------------ #
     @staticmethod
     def _validate_X(X: np.ndarray, *, allow_empty: bool = False) -> np.ndarray:
         X = np.asarray(X, dtype=np.float64)
@@ -233,10 +183,3 @@ class AveragedPerceptron(ClassifierMixin, BaseEstimator):
         ):
             raise ValueError("y must contain only finite labels.")
         return y
-
-    @staticmethod
-    def _accuracy_from_params(
-        X: np.ndarray, y_pm: np.ndarray, w: np.ndarray, b: float
-    ) -> float:
-        preds = np.where(X @ w + b > 0.0, 1.0, -1.0)
-        return float(np.mean(preds == y_pm))
