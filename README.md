@@ -1,15 +1,27 @@
 <p align="center"><img src="assets/up-logo.png" alt="University of Prishtina" width="150"></p>
 
-# Perceptron-Based Clickbait Detection in News Teasers
+# Perceptron-Based Text Classification for Detecting Clickbait Headlines
 
-University of Prishtina - Faculty of Electrical and Computer Engineering<br>
-Computer and Software Engineering, Master - Natural Language Processing<br>
-Arton Gërguri and Jon Klinaku - Academic year 2026/27
+University of Prishtina “Hasan Prishtina”<br>
+Faculty of Electrical and Computer Engineering<br>
+Computer and Software Engineering, Master, semester III<br>
+Course: Natural Language Processing (Procesimi i gjuhëve natyrale)<br>
+Professor: Prof. Asst. Dr. Mërgim H. HOTI<br>
+Students: Arton Gërguri and Jon Klinaku<br>
+Academic year: 2026/27
 
 A compact NLP project with a NumPy averaged perceptron and 32 named linguistic
 features. The default corpus is **Webis-Clickbait-17** news teaser text, which
 can differ from linked article headlines. Three final pipelines compare the
 reference perceptron, an improved perceptron, and a stronger text baseline.
+The assigned title refers to headlines; this implementation evaluates short
+social-media news teasers (`postText`), not the linked articles' `targetTitle`.
+It predicts clickbait presentation, not whether an article is true.
+
+Start with this README, then read the [methods and decisions](docs/methodology.md),
+the [dataset description](data/README.md), and the
+[paper](docs/Perceptron-Based%20Text%20Classification%20for%20Detecting%20Clickbait%20Headlines.pdf).
+[Submission notes](docs/submission.md) map the deliverables to the course rubric.
 
 ## Results
 
@@ -177,15 +189,62 @@ model = joblib.load("results/perceptron.joblib")
 model.predict(["You won't believe these amazing tricks!"])
 ```
 
-Reports and eight figures go to `results/`. `run_log.txt` records the console
-output. JSON records runtime versions and source/data hashes. Saved weights,
+Reports and eight figures go to `results/`. The existing `run_log.txt` is a
+captured console transcript; `main.py` does not capture it automatically.
+JSON records runtime versions and source/data hashes. Saved weights,
 coefficient stability, convergence, and per-post explanations describe the
 unchanged full-training **reference perceptron**, a separate fitted model from
 the improved version. Correlated coefficients describe conditional score
 contributions, not causal effects.
 
-The paper is available as [HTML](docs/paper.html) and
-[PDF](docs/Perceptron-Based%20Clickbait%20Detection%20in%20News%20Teasers.pdf).
+The paper is available as [HTML](docs/paper.html),
+[PDF](docs/Perceptron-Based%20Text%20Classification%20for%20Detecting%20Clickbait%20Headlines.pdf),
+and [IEEE LaTeX source](docs/paper.tex). See the
+[paper build instructions](docs/README.md).
+
+## Comparison with published work
+
+The original Clickbait Challenge ranked clickbait-strength regression primarily
+by mean squared error. The following binary F1 and accuracy values are reproduced
+in Table 7 of [Indurthi et al. (2020)](https://aclanthology.org/2020.coling-main.425/).
+
+| Published system | Clickbait F1 | Accuracy |
+|---|---:|---:|
+| Challenge baseline | 0.5521 | 83.24% |
+| pineapplefish, linguistically infused neural model | 0.6313 | 82.75% |
+| zingel, self-attentive recurrent model | 0.6827 | 85.63% |
+| goldfish1, RoBERTa-based regression model | 0.7408 | 87.64% |
+| This project's optimized perceptron | 0.6299 | 82.24% |
+| This project's word + character logistic regression | 0.6643 | 81.99% |
+
+Our perceptron is below zingel and goldfish1 in both measures and numerically
+close to pineapplefish in F1. These are contextual comparisons on the same
+official test population, not controlled replications: training cleanup,
+available inputs, pretrained resources, objectives, and development histories
+differ. Our test set was also inspected during earlier development. We do not
+claim a new best result.
+
+## Efficiency and verification
+
+The saved run records fit times of 4.167 s for the reference perceptron,
+3.863 s for the optimized perceptron, and 3.233 s for logistic regression.
+These are single-run wall times, including pipeline fitting and the optimized
+model's inner cutoff selection; they exclude outer cross-validation and are
+not a hardware-independent speed comparison. The perceptrons use 32 dense
+features, while the text baseline has 40,000 fitted sparse TF-IDF terms.
+
+For `n` examples, `d=32` features, and `E` epochs, the perceptron learning loop
+costs `O(E*n*d)` and stores `O(d)` parameters and averaging caches, in addition
+to the `O(n*d)` feature matrix, sample ordering and epoch history.
+A float64 feature matrix for all 18,459 cleaned
+training posts occupies 4,725,504 bytes (about 4.51 MiB); this is not total
+process memory. Shared tokenization avoids repeated text scans, NumPy handles
+vector operations, and sparse TF-IDF avoids a dense 40,000-column matrix.
+
+The 207 automated tests cover learning and averaging, feature extraction,
+invalid and empty inputs, cleanup, cutoff selection and data boundaries,
+evaluation, casing interventions, and saved-pipeline predictions. The
+[methods guide](docs/methodology.md) connects these checks to the implementation.
 
 ## Limits
 
@@ -205,3 +264,6 @@ It is not directly comparable to this task and protocol.
 1. Potthast et al. (2018). [Crowdsourcing a Large Corpus of Clickbait on Twitter](https://aclanthology.org/C18-1127/).
 2. [Webis-Clickbait-17 dataset release](https://zenodo.org/records/5530410), CC BY 4.0.
 3. Freund and Schapire (1999). [Large margin classification using the perceptron algorithm](https://doi.org/10.1023/A:1007662407062).
+4. Zhou (2017). [Clickbait Detection in Tweets Using Self-attentive Network](https://arxiv.org/abs/1710.05364).
+5. Glenski et al. (2017). [Fishing for Clickbaits in Social Images and Texts with Linguistically-Infused Neural Network Models](https://arxiv.org/abs/1710.06390).
+6. Indurthi et al. (2020). [Predicting Clickbait Strength in Online Social Media](https://aclanthology.org/2020.coling-main.425/).

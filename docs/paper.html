@@ -1,58 +1,66 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Perceptron-Based Clickbait Detection in News Teasers</title><style>
-:root{--ink:#161616;--muted:#505050;--rule:#aaa;--link:#244970}
-*{box-sizing:border-box}html{print-color-adjust:exact;-webkit-print-color-adjust:exact}
-body{margin:0;background:#eeefed;color:var(--ink);font-family:"Times New Roman",Times,serif;line-height:1.3}
-.page{position:relative;width:210mm;min-height:297mm;margin:9mm auto;padding:14mm 15mm 17mm;background:#fff;box-shadow:0 2px 12px #0002}
-.running{display:flex;justify-content:space-between;border-bottom:.3mm solid var(--rule);padding-bottom:2mm;margin-bottom:5mm;color:var(--muted);font-size:8pt;letter-spacing:.2pt}
-.paper-head{text-align:center;margin-bottom:5mm}h1{font-size:18.5pt;line-height:1.17;margin:0 0 4mm}
-.authors{font-size:11pt}.aff{display:block;margin-top:1.3mm;font-size:9pt;font-style:italic;color:var(--muted)}
-.abstract{font-size:9.5pt;text-align:justify;margin:4mm 2mm 2.5mm}.keywords{font-size:9pt;margin:0 2mm 5mm;text-align:justify}
-.cols{column-count:2;column-gap:7mm;font-size:9.3pt;text-align:justify}.cols p,.text p{margin:0 0 2.3mm}
-h2{font-size:11pt;font-variant:small-caps;text-align:center;margin:3.5mm 0 3mm;break-after:avoid}h2.first{margin-top:0}
-h3{font-size:9.8pt;font-style:italic;margin:3mm 0 1.6mm;break-after:avoid}.text{font-size:9.6pt;text-align:justify}
-.tbl{width:100%;border-collapse:collapse;margin:3mm 0 2mm;font-size:9pt;break-inside:avoid}
-.tbl caption{caption-side:top;font-size:9pt;text-align:left;font-weight:700;margin-bottom:2mm}
-.tbl th{border-top:.3mm solid #222;border-bottom:.2mm solid #777}
-.tbl td,.tbl th{padding:1.5mm 1.7mm;text-align:right;vertical-align:top}.tbl tbody tr:last-child td{border-bottom:.3mm solid #222}.tbl .l{text-align:left}
-.compact{font-size:8.3pt}.compact td,.compact th{padding:1.2mm 1.2mm}
-figure{margin:4mm 0;break-inside:avoid;text-align:center}figure img{max-width:100%;height:auto;display:block;margin:auto}
-figcaption{font-size:8.7pt;text-align:justify;margin-top:2mm;color:var(--muted)}
-.convergence img{width:146mm}.robustness img{width:150mm}.weights{margin-top:3mm}.weights img{width:151mm}
-.refs{font-size:8.2pt;line-height:1.28;margin:2mm 0;padding-left:5mm}.refs li{padding-left:.6mm;margin-bottom:2.3mm;overflow-wrap:anywhere}
-code{font-family:Consolas,"Courier New",monospace;font-size:.85em;overflow-wrap:anywhere}a{color:var(--link);text-decoration:none}
-.footer{position:absolute;left:15mm;right:15mm;bottom:10mm;display:flex;justify-content:space-between;border-top:.2mm solid #bbb;padding-top:2mm;font-size:8pt;color:var(--muted)}
-.hint{max-width:210mm;margin:8mm auto 0;padding:10px 14px;background:#fff;border:1px solid #d6d7d2;font:12px/1.4 Arial,sans-serif}
-@media print{@page{size:A4;margin:14mm 15mm}body{background:#fff}.hint{display:none}.page{width:180mm;height:268mm;min-height:0;padding:0 0 10mm;margin:0;box-shadow:none;break-after:page}.page:last-child{break-after:auto}.footer{left:0;right:0;bottom:0}}
-
-
-
-.tbl td,.tbl th{padding:1.2mm 1.5mm}figure{margin:3mm 0}
-</style></head><body><div class="hint">Synchronized with results/metrics.json and the optimization audit. Print A4 with CSS margins and no browser headers or footers.</div><section class="page"><div class="running"><span>Clickbait detection with named linguistic features</span><span>Webis-Clickbait-17</span></div>
-<header class="paper-head"><h1>Perceptron-Based Clickbait Detection in News Teasers</h1><div class="authors">Arton G&euml;rguri and Jon Klinaku<span class="aff">Faculty of Electrical and Computer Engineering, University of Prishtina, Kosovo</span></div></header>
-<div class="abstract"><b><i>Abstract - </i></b>We study text-only clickbait detection using a NumPy averaged perceptron and 32 named linguistic features on Webis-Clickbait-17. A training-only screen compared feature transformations, text representations, update weighting, and epoch budgets. The selected model applies log1p before standardization and chooses its F1 cutoff on separate training calibration data. On all 18,979 official test posts it achieves 0.6299 clickbait F1 and 82.24% accuracy, versus 0.6212 and 80.66% for the previous calibrated model. Recall falls to 63.52%, while precision improves. A balanced word-plus-character logistic-regression baseline remains stronger at 0.6643 F1. The implementation is simplified to three shared pipelines while preserving fitted scores exactly. These modest gains are exploratory because the corpus had already been inspected during development.</div>
-<div class="keywords"><b><i>Index Terms - </i></b>averaged perceptron, clickbait detection, feature transformation, threshold calibration, reproducibility.</div>
-<div class="cols"><h2 class="first">I. Task and Data</h2><p>Clickbait teasers can withhold information or exaggerate linked content. We use Webis-Clickbait-17, which contains 38,517 news posts from 27 publishers with five human ratings per post [1,2]. Binary truthClass labels are joined to postText by ID. Images, article content, IDs, and timestamps are excluded from model inputs.</p>
-<p>The published split has 19,538 training posts (4,761 clickbait) and 18,979 test posts (4,515 clickbait). A fixed input-only cleanup removes 54 empty training rows, 737 training rows whose normalized text occurs in test inputs, and 288 further repeated training texts, keeping the first. Test labels play no role. All test rows remain, including 66 empty-text posts. The resulting 18,459 training rows contain 4,282 clickbait examples. This is a training-cleaned variant of the official benchmark.</p>
-<h2>II. Perceptron and Features</h2><p>The from-scratch learner uses ordinary mistake-driven updates and cached parameter averaging [3]. Its 32 named features cover numbers, pronouns, forward references, phrases, questions, hyperbole, punctuation, length, capitalization, slang, affect, and function words. The reference standardizes these features using all cleaned training posts.</p>
-<p>The selected model applies log1p to the nonnegative features before standardization, compressing large counts and lengths. It retains ordinary updates, 30 epochs, and seed 42. Cleaning normalizes Unicode, apostrophes, and whitespace while preserving casing, punctuation, and emoji. Lexical matching uses a separate lowercase view.</p>
-<h2>III. Bounded Development Screen</h2><p>A stratified 60/20/20 training-only split supplies 11,075 fitting, 3,692 calibration, and 3,692 development examples. Twenty candidates combine five representations, ordinary or balanced updates, and 10 or 30 epochs. Learned transformations fit only the fitting subset; each candidate selects its F1 cutoff on calibration data.</p>
-<table class="tbl"><caption>Table I. Best development F1 per representation</caption><thead><tr><th class="l">Representation</th><th>Development F1</th></tr></thead><tbody><tr><td class="l">32 linguistic features</td><td>0.6040</td></tr><tr><td class="l">Log-scaled linguistic features</td><td>0.6142</td></tr><tr><td class="l">Word TF-IDF</td><td>0.5791</td></tr><tr><td class="l">Word + character TF-IDF</td><td>0.5912</td></tr><tr><td class="l">Features + pairwise interactions</td><td>0.6062</td></tr></tbody></table>
-<p>The chosen ordinary log-scaled model has development F1 0.6130, versus the best candidate's 0.6142. It is within 0.005 of that maximum, with higher accuracy and simpler updates. Sparse text representations and interactions did not justify their complexity. The search audit retains all scores and the explicit selection tradeoff.</p></div>
-<div class="footer"><span>University of Prishtina | NLP project</span><span>1 / 3</span></div></section><section class="page"><div class="running"><span>Clickbait detection with named linguistic features</span><span>Webis-Clickbait-17</span></div>
-<h2 class="first">IV. Test Results and Tradeoffs</h2>
-<div class="text"><p>Only 23.79% of test posts are clickbait, so accuracy alone is insufficient. The selected perceptron improves clickbait F1, accuracy, and precision over the previous calibrated version, but detects fewer clickbait posts. Balanced word-plus-character logistic regression still has the highest F1 and recall among the final models.</p></div>
-<table class="tbl"><caption>Table II. All 18,979 official test posts; F1 is clickbait F1</caption><thead><tr><th class="l">Model</th><th>Acc. (%)</th><th>Macro-F1</th><th>Precision</th><th>Recall</th><th>F1</th></tr></thead><tbody><tr><td class="l">Majority class</td><td>76.21</td><td>0.4325</td><td>0.0000</td><td>0.0000</td><td>0.0000</td></tr><tr><td class="l">Reference perceptron</td><td>83.40</td><td>0.7535</td><td>0.6888</td><td>0.5515</td><td>0.6125</td></tr><tr><td class="l">Log-scaled, F1-tuned perceptron</td><td>82.24</td><td>0.7566</td><td>0.6247</td><td>0.6352</td><td>0.6299</td></tr><tr><td class="l">Balanced word + character LogReg</td><td>81.99</td><td>0.7706</td><td>0.5966</td><td>0.7493</td><td>0.6643</td></tr></tbody></table>
-<div class="cols"><p>The previous calibrated perceptron reached F1 0.6212, accuracy 80.66%, precision 58.15%, and recall 66.67%. The selected model reaches 0.6299, 82.24%, 62.47%, and 63.52%, respectively. Its ROC-AUC is 0.8333.</p><p>The text baseline combines lowercase word 1–2 gram and character 3–5 gram TF-IDF inside word boundaries, at most 20,000 terms each, with accent normalization and balanced class weights. Logistic regression uses C=1.0 and liblinear. It is retained as context rather than replacing the educational perceptron.</p></div>
-<h2>V. Calibration and Validation</h2>
-<table class="tbl"><caption>Table III. Paired training-only validation, mean ± fold SD</caption><thead><tr><th class="l">Model</th><th>Accuracy (%)</th><th>Clickbait F1</th></tr></thead><tbody><tr><td class="l">Reference perceptron</td><td>82.12 ± 0.47</td><td>0.5529 ± 0.0144</td></tr><tr><td class="l">Log-scaled, F1-tuned perceptron</td><td>79.90 ± 1.51</td><td>0.5831 ± 0.0092</td></tr><tr><td class="l">Balanced word + character LogReg</td><td>81.11 ± 0.37</td><td>0.6317 ± 0.0039</td></tr></tbody></table>
-<div class="text"><p>Every outer training fold has a stratified inner 80/20 fitting/calibration split for the selected perceptron. Only fitting examples determine the scaler and weights. Calibration chooses the clickbait-F1 cutoff. The complete model then stays frozen before outer validation; refitting could change its margin scale. Other final models use all of each outer training fold.</p><p>For the final selected model, 14,767 training posts fit weights and 3,692 select cutoff -3.8212. The same fitted model has test F1 0.6209 at zero and 0.6299 at the chosen cutoff. Its mean validation F1 is 0.5831, versus 0.5793 for the previous calibrated model. Fold SDs describe variability, not significance. These folds reuse the development population.</p></div>
-<figure><img style="width:72mm" src="../results/figures/confusion_tuned_perceptron.png" alt="Log-scaled calibrated perceptron test confusion matrix"><figcaption>Fig. 1. Selected perceptron: 12,741 true negatives, 1,723 false positives, 1,647 false negatives, and 2,868 true positives on the complete official test set.</figcaption></figure>
-<div class="footer"><span>University of Prishtina | NLP project</span><span>2 / 3</span></div></section><section class="page"><div class="running"><span>Clickbait detection with named linguistic features</span><span>Webis-Clickbait-17</span></div>
-<h2 class="first">VI. Capitalization Robustness</h2>
-<div class="text"><p>Models, transformations, and cutoffs stay frozen. Sentence case uses str.capitalize(), including lowercasing names and acronyms. The second intervention capitalizes ASCII token initials, preserving punctuation, Unicode forms, contractions, and spacing. Labels remain fixed.</p></div>
-<table class="tbl"><caption>Table IV. Frozen-model clickbait F1 under casing interventions</caption><thead><tr><th class="l">Model</th><th>Original</th><th>Sentence case</th><th>Token initials</th></tr></thead><tbody><tr><td class="l">Reference perceptron</td><td>0.6125</td><td>0.6169</td><td>0.4417</td></tr><tr><td class="l">Log-scaled, F1-tuned perceptron</td><td>0.6299</td><td>0.6177</td><td>0.5140</td></tr><tr><td class="l">Balanced word + character LogReg</td><td>0.6643</td><td>0.6643</td><td>0.6643</td></tr></tbody></table>
-<div class="text"><p>The engineered models retain casing sensitivity. Lowercase TF-IDF gives identical predictions under these specified transformations. This invariance does not establish semantic robustness or transfer to new publishers. Complete per-condition accuracy, precision, recall, and changed-prediction counts are saved with every run.</p></div>
-<div class="cols"><h2>VII. Implementation and Interpretation</h2><p>The final runtime contains three explicit pipelines sharing fitting, evaluation, validation, and casing routines. One named feature dictionary replaces a registry of individual getter methods, sharing tokenization and counts. Failed sparse, weighted-update, and interaction prototypes are excluded from the final implementation. The NumPy learning equations remain unchanged.</p><p>To verify the cleanup, every engineered feature value and all three models' test decision scores were compared before and after refactoring. They match exactly. The serialized selected pipeline stores feature extraction, log transform, fitted scaler, weights, and cutoff together; its reloaded predictions are checked by an integration test.</p><p>Saved feature weights, stability summaries, convergence, and illustrative explanations describe the unchanged full-training reference perceptron. They are separate from the selected calibrated fit. Correlated coefficients describe conditional score contributions, not causal linguistic effects.</p>
-<h2>VIII. Limits and Reproducibility</h2><p>The corpus is historical and English. Compact challenge files omit publisher IDs. Neither unseen-publisher nor current-news performance is established. Labels can reflect attached images, which text-only models omit. The ASCII-oriented engineered tokenizer and fixed lexicons have limited coverage.</p><p>This is exploratory follow-up: the official test corpus had already been inspected. Test labels select neither this round's settings nor cutoffs, but repeated corpus reuse prevents fresh independent confirmation. Subsequent CV also reuses the development population. The perceptron gain is small, and recall decreases. Stronger claims need independent evaluation data.</p><p>Run python main.py using the supplied compact CSVs. data/README.md records attribution, license, archive URLs, hashes, and cleanup. scripts/prepare_webis.py recreates the CSVs from official ZIPs. The --no-cv flag skips outer folds while retaining final cutoff calibration.</p><p>Results include metrics, source/data hashes, a search audit, eight figures, and the fitted perceptron.joblib pipeline. The audit records discarded experimental candidates; the normal run reproduces the final three models. Runtime versions are Python 3.12.10, NumPy 2.5.4, pandas 3.1.1, scikit-learn 1.9.1, and Matplotlib 3.11.2.</p>
-<h2>References</h2><ol class="refs"><li>M. Potthast et al., "Crowdsourcing a Large Corpus of Clickbait on Twitter," COLING, 2018, pp. 1498–1507. <a href="https://aclanthology.org/C18-1127/">ACL Anthology C18-1127</a>.</li><li>M. Potthast et al., Webis Clickbait Corpus 2017, version 2. <a href="https://zenodo.org/records/5530410">Zenodo 5530410</a>. CC BY 4.0.</li><li>Y. Freund and R. E. Schapire, "Large margin classification using the perceptron algorithm," Machine Learning, vol. 37, 1999, pp. 277–296. <a href="https://doi.org/10.1023/A:1007662407062">doi:10.1023/A:1007662407062</a>.</li></ol></div>
-<div class="footer"><span>University of Prishtina | NLP project</span><span>3 / 3</span></div></section></body></html>
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Perceptron-Based Text Classification for Detecting Clickbait Headlines</title>
+  <style>
+    :root { color-scheme: light; }
+    * { box-sizing: border-box; }
+    body { margin: 0 auto; padding: 2rem 1.25rem; max-width: 76rem; color: #202124;
+      background: #fff; font: 1rem/1.6 Georgia, "Times New Roman", serif; }
+    header, .summary { max-width: 58rem; }
+    h1 { font-size: clamp(1.6rem, 3vw, 2.25rem); line-height: 1.2; margin: 0 0 1rem; }
+    h2 { font-size: 1.15rem; margin: 1.75rem 0 .5rem; }
+    p { margin: .65rem 0; }
+    .affiliation { color: #4e5155; font-size: .95rem; }
+    nav { margin: 1.25rem 0; display: flex; flex-wrap: wrap; gap: .5rem 1.25rem; }
+    a { color: #174d86; text-underline-offset: .15em; }
+    a:focus-visible { outline: 2px solid #174d86; outline-offset: 4px; }
+    object { display: block; width: 100%; height: 85vh; margin-top: 1.5rem; border: 1px solid #c8ccd0; }
+    code { font-size: .9em; }
+    @media print { body { max-width: none; padding: 0; } object { display: none; } }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Perceptron-Based Text Classification for Detecting Clickbait Headlines</h1>
+    <p>Arton Gërguri and Jon Klinaku</p>
+    <p class="affiliation">University of Prishtina “Hasan Prishtina” · Faculty of Electrical and Computer Engineering<br>
+      Master in Computer and Software Engineering, Semester III · Natural Language Processing, 2026/27<br>
+      Professor: Prof. Asst. Dr. Mërgim H. HOTI</p>
+  </header>
+  <nav aria-label="Paper resources">
+    <a href="Perceptron-Based%20Text%20Classification%20for%20Detecting%20Clickbait%20Headlines.pdf">Open or download the IEEE paper</a>
+    <a href="paper.tex">LaTeX source</a>
+    <a href="README.md">Build instructions</a>
+    <a href="methodology.md">Methods and decisions</a>
+    <a href="../README.md">Project overview</a>
+  </nav>
+  <main>
+    <div class="summary">
+      <h2>Paper overview</h2>
+      <p>The evaluated inputs are Webis-Clickbait-17 social-media news teasers
+        (<code>postText</code>), which may differ from linked article headlines.
+        A NumPy averaged perceptron uses 32 linguistic features. A training-only
+        screen selects log-scaled features with a decision cutoff chosen on a
+        separate calibration subset. On all 18,979 official test posts, this
+        model reaches <strong>0.6299 clickbait F1 and 82.24% accuracy</strong>.
+        The reference perceptron reaches 0.6125 F1; a word-plus-character TF-IDF
+        logistic-regression baseline reaches 0.6643 F1.</p>
+      <p>The paper discusses tokenization and n-grams, dataset cleanup, the
+        perceptron equations, training-only selection, validation, casing
+        sensitivity, published comparisons, efficiency and limitations. Results
+        remain exploratory because the official test set had already been
+        inspected during earlier development.</p>
+      <p>The embedded file below is the canonical PDF compiled with IEEEtran.
+        Use its download link for printing or submission.</p>
+    </div>
+    <object data="Perceptron-Based%20Text%20Classification%20for%20Detecting%20Clickbait%20Headlines.pdf"
+      type="application/pdf" aria-label="IEEE paper PDF">
+      <p>Your browser does not display embedded PDFs.
+        <a href="Perceptron-Based%20Text%20Classification%20for%20Detecting%20Clickbait%20Headlines.pdf">Open the complete paper here.</a></p>
+    </object>
+  </main>
+</body>
+</html>

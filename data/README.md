@@ -12,10 +12,25 @@ Sebastian Schuster, and Erika Patricia Garces Fernandez.
 
 ## Text-only files
 
-| File | Official partition | Posts | Clickbait |
-|---|---|---:|---:|
-| `webis17_train.csv` | `clickbait17-train-170630.zip` | 19,538 | 4,761 |
-| `webis17_test.csv` | `clickbait17-test-170720.zip` | 18,979 | 4,515 |
+| File | Official partition | Posts | Clickbait | File size (bytes) |
+|---|---|---:|---:|---:|
+| `webis17_train.csv` | `clickbait17-train-170630.zip` | 19,538 | 4,761 | 2,439,814 |
+| `webis17_test.csv` | `clickbait17-test-170720.zip` | 18,979 | 4,515 | 2,360,430 |
+
+The two UTF-8 CSVs contain **38,517 objects and four stored attributes** in total,
+using 4,800,244 bytes (about 4.58 MiB). The raw files remain unchanged by runtime
+cleanup.
+
+| Attribute | Meaning | Role |
+|---|---|---|
+| `id` | Original post identifier | Join/audit metadata |
+| `text` | Space-joined `postText` | Sole model input |
+| `clickbait` | Official binary label, 1 or 0 | Prediction target |
+| `postTimestamp` | Original publication timestamp | Audit metadata |
+
+The four stored attributes are distinct from the 32 derived linguistic features
+used by the perceptrons and the learned TF-IDF vocabulary used by logistic
+regression.
 
 Each CSV stores `id`, `text`, `clickbait`, and `postTimestamp`. `text` is the
 space-joined `postText` list, with original casing preserved; `clickbait` maps
@@ -25,6 +40,9 @@ news teaser, which may differ from the linked article headline. Article titles,
 article bodies, images, timestamps, and IDs are not model features.
 
 The 2017 corpus covers 27 news publishers and uses five human ratings per post.
+Annotators rated clickbait strength as 0, 0.33, 0.66, or 1. The release also
+provides an aggregated strength score, but this project uses its supplied binary
+class rather than deriving a new label from those ratings.
 It remains a historical social-media benchmark. The compact challenge JSON does
 not provide a publisher identifier, so this project does not claim a
 publisher-held-out evaluation.

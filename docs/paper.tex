@@ -1,0 +1,483 @@
+\documentclass[conference,a4paper]{IEEEtran}
+\usepackage[T1]{fontenc}
+\usepackage{amsmath}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{cite}
+\usepackage[hidelinks]{hyperref}
+\graphicspath{{../results/figures/}}
+\hyphenation{click-bait per-cep-tron}
+
+\title{Perceptron-Based Text Classification for Detecting Clickbait Headlines}
+\author{\IEEEauthorblockN{Arton G\"erguri and Jon Klinaku}
+\IEEEauthorblockA{Faculty of Electrical and Computer Engineering\\
+University of Prishtina ``Hasan Prishtina,'' Prishtina, Kosovo\\
+Master in Computer and Software Engineering, Semester III\\
+Natural Language Processing, Academic Year 2026/27\\
+Professor: Prof. Asst. Dr. M\"ergim H. HOTI}}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+We study text-only clickbait classification with a NumPy averaged perceptron
+and 32 named linguistic features. Although the assigned project title refers
+to headlines, the evaluated inputs are social-media news teasers from
+Webis-Clickbait-17. A training-only screen of 20 configurations compared feature
+representations, update weighting, and epoch budgets. The selected perceptron
+applies a logarithmic feature transformation before standardization and selects
+its decision threshold on separate training calibration data. On all 18,979
+official test posts, it achieves 0.6299 clickbait F1 and 82.24\% accuracy,
+compared with 0.6125 and 83.40\% for the reference perceptron. A word-plus-character
+TF-IDF logistic-regression baseline reaches 0.6643 F1. Frozen-model casing
+interventions expose remaining sensitivity in the engineered features.
+The study favors a compact, inspectable implementation while documenting
+precision--recall tradeoffs. Results are exploratory because the official test
+set had already been inspected during earlier development.
+\end{abstract}
+
+\begin{IEEEkeywords}
+clickbait detection, averaged perceptron, tokenization, TF-IDF, n-grams,
+threshold selection
+\end{IEEEkeywords}
+
+\section{Introduction}
+Clickbait presents news through language that encourages a reader to follow
+a link, often by withholding information or emphasizing a curiosity gap.
+Detecting this presentation is a text-classification problem; it does not
+establish whether the linked article is factually correct. Webis-Clickbait-17
+provides annotated social-media news posts for studying this task~\cite{potthast}.
+
+This project asks whether a simple averaged perceptron can provide useful
+minority-class performance with a small linguistic representation. An earlier
+experiment on the Stop Clickbait corpus produced 97.50\% accuracy on 6,400
+test headlines, but accuracy fell to 50.17\% after sentence casing. That
+internal diagnostic motivated a corpus change and explicit robustness checks.
+Those historical values are not comparable Webis benchmark results.
+
+We retain the assigned title while stating the evaluated scope precisely:
+inputs are the release's \texttt{postText} news teasers, which may differ from
+the linked articles' \texttt{targetTitle}. The study implements the learner,
+examines feature transformations and threshold selection, and compares it with
+a conventional n-gram baseline. The aim is an understandable educational
+system with reproducible evidence, rather than a new state of the art.
+
+\section{Related Work}
+Potthast \emph{et al.}~\cite{potthast} describe the crowdsourced Twitter corpus
+and its five ratings per example. The original Clickbait Challenge evaluated
+clickbait-strength regression primarily with mean squared error~\cite{challenge}.
+Our task instead uses the release's binary labels and emphasizes clickbait F1.
+
+Zhou's zingel system uses a self-attentive recurrent neural architecture~\cite{zhou}.
+Glenski \emph{et al.} investigate linguistically infused neural models with
+social text and images~\cite{glenski}. Indurthi \emph{et al.} study pretrained
+transformers for strength prediction~\cite{indurthi}. Their reported benchmark
+table provides contextual binary F1 and accuracy values used in
+Section~\ref{sec:published}; we do not reproduce those systems.
+
+For the learning algorithm, Freund and Schapire analyze a voted perceptron
+predictor~\cite{freund}. Parameter averaging is related but is not the same
+prediction rule. Our implementation uses cached parameter averaging with the
+counter convention presented by Daum\'e~\cite{daume}. This distinction matters
+when describing what the custom implementation actually computes.
+
+\section{Dataset and Preparation}
+\subsection{Source and attributes}
+The Webis-Clickbait-17 release contains 38,517 English news posts from 27 news
+accounts, with five human clickbait ratings per post~\cite{potthast,corpus}.
+The supplied ratings range over 0, 0.33, 0.66, and 1. We use the official binary
+\texttt{truthClass}, rather than deriving another target from the strength
+scores. The dataset is distributed under CC BY 4.0~\cite{corpus}.
+
+The derived UTF-8 CSVs have four attributes: original ID, space-joined teaser
+text, binary clickbait label, and publication timestamp. IDs join instances to
+labels; only text enters the models. Article titles, bodies, images, IDs and
+timestamps are excluded as predictors. The CSVs occupy 2,439,814 and 2,360,430
+bytes for training and test, respectively. The public data guide records the
+archive names, conversion command, license, checksums and schema.
+
+\begin{table}[t]
+\caption{Dataset partitions and positive-class counts}
+\label{tab:data}
+\centering
+\begin{tabular}{lrr}
+\toprule
+Partition & Posts & Clickbait \\
+\midrule
+Official training & 19,538 & 4,761 \\
+Training after cleanup & 18,459 & 4,282 \\
+Complete official test & 18,979 & 4,515 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Fixed training cleanup}
+We preserve the official partition boundaries and the complete test
+population. Duplicate keys use Unicode/whitespace-normalized, lowercased input
+text. Cleanup removes 54 empty training posts, then 737 training rows whose
+nonempty keys occur in test inputs, then 288 further repeated training texts,
+keeping the first occurrence. This leaves 18,459 training examples
+(Table~\ref{tab:data}). Test input text informs overlap removal; test labels
+do not enter that policy, fitting, or threshold selection. All test rows remain,
+including 66 empty-text posts.
+
+This is a training-cleaned variant of the benchmark, not an exact reproduction
+of the original training protocol. Repeated text can accompany different
+images and labels. The compact challenge files omit publisher identifiers, so
+we cannot establish publisher-held-out performance or complete story independence.
+
+\section{Methodology}
+\subsection{Tokenization and linguistic representation}
+The engineered representation normalizes Unicode with NFKC, canonicalizes
+configured apostrophes, and collapses whitespace. A case-preserving regex
+extracts ASCII letter/digit tokens, allowing internal apostrophes and hyphens.
+For example, ``You won't believe these tricks!'' yields five tokens, retaining
+``won't.'' A lowercase token view supports lexical matching; the original case
+supports style cues. Punctuation is also inspected in the cleaned string.
+
+The 32 nonnegative features cover numbers and listicles; reader address;
+demonstratives and forward references; curated multiword expressions; question
+structure; superlatives and intensifiers; punctuation; length; capitalization;
+slang; affect words; and a stopword ratio. They include counts, binary indicators,
+and ratios. A final question mark is therefore one cue, not a hard classification
+rule. The learner estimates weights from labeled examples.
+
+We retain punctuation, casing and emoji in the cleaned text. Emoji are not word
+tokens in the engineered regex, and we do not provide a dedicated emoji-semantic
+feature. A preliminary training-only pilot found no clear benefit from removing
+emoji or lowercasing every engineered input. That pilot used different prototypes
+and is not a controlled final ablation. We did not conduct a complete stemming,
+lemmatization or stopword-removal study. Pronouns and function words remain
+because they supply named features.
+
+\subsection{Averaged perceptron}
+Map a binary label $c_i$ to $y_i=2c_i-1$. For feature vector $x_i$, the running
+score is $s_i=w^\top x_i+b$. Initialize weights, intercept and averaging caches
+to zero. With learning rate $\eta=1$, update whenever $y_i s_i\leq0$:
+\begin{align}
+w &\leftarrow w+\eta y_i x_i, & b&\leftarrow b+\eta y_i,\\
+u &\leftarrow u+q\eta y_i x_i, & \beta&\leftarrow\beta+q\eta y_i.
+\end{align}
+The counter $q$ starts at 1 and advances after every example, including
+non-updates. Prediction uses
+\begin{equation}
+\bar w=w-u/q,\qquad \bar b=b-\beta/q.
+\end{equation}
+This convention includes the initial zero state. Epochs shuffle examples using
+seed 42, with at most 30 passes and early stopping after a zero-update epoch.
+Zero-margin updates need not equal prediction errors under a tie-breaking rule.
+
+The reference pipeline standardizes all 32 features using its fitting data
+and predicts clickbait when $\bar w^\top x+\bar b>0$. The optimized pipeline
+first applies $v_j=\log(1+f_j)$ to every nonnegative feature, then uses
+$x_j=(v_j-\mu_j)/\sigma_j$. Standardization handles zero-variance features
+through the scaler's unit-scale convention. The transform compresses large
+counts and lengths while retaining the same feature dimensions.
+
+\subsection{Threshold selection}
+For the final optimized pipeline, a stratified training split assigns 14,767
+examples to fitting and 3,692 to threshold calibration. Only the fitting subset
+determines scaler statistics and weights. Calibration chooses threshold $t$
+to maximize clickbait F1 for $s\geq t$, considering distinct calibration margins
+and zero. F1 ties within $10^{-12}$ prefer the threshold closest to zero, then
+the larger threshold. The selected final value is $t=-3.8212$.
+
+Scaler and weights remain frozen after selection; refitting could invalidate
+the margin scale. The wrapper exposes $s-t$ as its decision score and predicts
+positive for $s-t\geq0$. This is decision-threshold calibration, not probability
+calibration. The reference and logistic-regression pipelines use all 18,459
+cleaned training examples.
+
+\subsection{Word and character baseline}
+The comparison pipeline concatenates word 1--2 gram and within-word-boundary
+character 3--5 gram TF-IDF. Thus it learns lexical patterns beyond our fixed
+phrase list. Each branch lowercases, normalizes accents, retains at most 20,000
+terms, uses sublinear term frequency $1+\log(\mathrm{tf})$, and receives its own
+L2 normalization. Vocabulary and inverse-document-frequency statistics fit
+only the appropriate training partition. Its default word tokenizer differs
+from the engineered tokenizer, including its handling of contractions.
+
+Logistic regression uses $C=1$, balanced class weights, the \texttt{liblinear}
+solver, seed 42, and at most 1,000 iterations. This is one comparison learner,
+not a third perceptron. A majority-class reference always predicts non-clickbait
+and requires no learned text representation.
+
+\begin{table*}[t]
+\caption{Complete official test population: clickbait is the positive class}
+\label{tab:test}
+\centering
+\begin{tabular}{lrrrrr}
+\toprule
+Model & Accuracy (\%) & Macro-F1 & Precision & Recall & Clickbait F1 \\
+\midrule
+Majority class & 76.21 & 0.4325 & 0.0000 & 0.0000 & 0.0000 \\
+Reference perceptron & 83.40 & 0.7535 & 0.6888 & 0.5515 & 0.6125 \\
+Log-scaled, F1-tuned perceptron & 82.24 & 0.7566 & 0.6247 & 0.6352 & 0.6299 \\
+Balanced word + character logistic regression & 81.99 & 0.7706 & 0.5966 & 0.7493 & 0.6643 \\
+\bottomrule
+\end{tabular}
+\end{table*}
+
+\section{Experimental Protocol}
+\subsection{Bounded training-only screen}
+A fixed stratified 60/20/20 split of cleaned training data provides 11,075
+fitting, 3,692 calibration, and 3,692 development examples. Twenty candidates
+combine five representations, ordinary or balanced updates, and 10 or 30 epochs.
+Every learned transformation fits only the fitting subset; each candidate's
+threshold uses only calibration data. Table~\ref{tab:screen} shows the best
+development F1 for each representation.
+
+\begin{table}[t]
+\caption{Best development F1 per perceptron representation}
+\label{tab:screen}
+\centering
+\begin{tabular}{lr}
+\toprule
+Representation & F1 \\
+\midrule
+32 linguistic features & 0.6040 \\
+Log-scaled linguistic features & 0.6142 \\
+Word TF-IDF & 0.5791 \\
+Word + character TF-IDF & 0.5912 \\
+Features + pairwise products (528 total) & 0.6062 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The best candidate used log scaling, balanced updates and 10 epochs. We selected
+ordinary updates and 30 epochs instead: development F1 0.6130 was only 0.0012
+lower, with higher accuracy and simpler updates. The audit records a 0.005 F1
+tolerance around the best candidate; we do not claim this tolerance was
+registered before examining development results. Sparse perceptrons and feature
+products did not justify their added complexity in this screen. Discarded
+prototypes are excluded from the final runtime; their scores and settings remain
+in the search audit. The normal run reproduces the three final pipelines.
+
+\subsection{Validation and reporting}
+Five paired stratified outer folds on cleaned training data provide descriptive
+validation. Each fold creates fresh pipelines. The optimized model's inner
+80/20 fitting/calibration split is confined to that outer training portion.
+Threshold selection is nested; the earlier configuration search is not repeated
+inside the outer folds. The folds reuse the development population, so they
+are not independent confirmation of model selection. Fold standard deviations
+are neither confidence intervals nor significance tests.
+
+Only 23.79\% of official test posts are clickbait. We emphasize clickbait F1,
+reporting accuracy, precision, recall and macro-F1 alongside it. Machine-readable
+reports additionally contain ROC-AUC, average precision and confusion counts.
+The official test set was inspected in earlier development rounds. Although
+this round's settings and threshold were selected without test labels, final
+test findings remain exploratory follow-up.
+
+
+
+\section{Results and Discussion}
+\subsection{Classification tradeoffs}
+Table~\ref{tab:test} shows that optimizing for clickbait F1 changes the
+precision--recall balance. Relative to the reference, the optimized perceptron
+improves F1 from 0.6125 to 0.6299 and recall from 0.5515 to 0.6352, while
+accuracy and precision decline. The reference has the highest accuracy among
+the three trained pipelines; the word-plus-character baseline has the highest
+clickbait F1 and recall. Majority accuracy alone conceals complete failure to
+identify clickbait.
+
+The previous calibrated, non-logarithmic perceptron reached F1 0.6212, accuracy
+80.66\%, precision 0.5815 and recall 0.6667. Compared with that version, the
+selected pipeline improves F1, accuracy and precision, but recall falls to
+0.6352. The gain is modest. For the same final frozen optimized fit, moving
+from threshold zero to the calibrated threshold changes test F1 from 0.6209
+to 0.6299. This isolates the threshold effect; the full reference comparison
+also changes the transformation and fitting sample size.
+
+The optimized confusion counts are 12,741 true negatives, 1,723 false positives,
+1,647 false negatives and 2,868 true positives. Its ROC-AUC is 0.8333 and average
+precision is 0.6594. These metrics describe different aspects of performance;
+they do not eliminate the operational cost of either error type.
+
+\begin{table}[t]
+\caption{Training-only validation: mean $\pm$ fold SD}
+\label{tab:cv}
+\centering
+\begin{tabular}{lrr}
+\toprule
+Model & Accuracy (\%) & Clickbait F1 \\
+\midrule
+Reference perceptron & $82.12\pm0.47$ & $0.5529\pm0.0144$ \\
+Optimized perceptron & $79.90\pm1.51$ & $0.5831\pm0.0092$ \\
+Word + character LogReg & $81.11\pm0.37$ & $0.6317\pm0.0039$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Table~\ref{tab:cv} preserves the F1 ordering on training folds. The optimized
+model's mean is 0.5831, compared with 0.5793 for the previous calibrated version.
+The difference is small and is not supported by a significance claim. Higher
+official-test scores than cross-validation scores should not be interpreted as
+an expected improvement on future data.
+
+\subsection{Frozen-model casing checks}
+We transform only evaluation text, keeping weights, transformations and
+thresholds frozen. Sentence case uses \texttt{str.capitalize()}, which also
+lowercases names and acronyms. The second intervention capitalizes ASCII token
+initials while preserving spacing, punctuation, contractions and Unicode forms.
+Labels remain fixed.
+
+\begin{table}[t]
+\caption{Clickbait F1 under casing interventions}
+\label{tab:case}
+\centering
+\begin{tabular}{lrrr}
+\toprule
+Model & Original & Sentence & Initials \\
+\midrule
+Reference perceptron & 0.6125 & 0.6169 & 0.4417 \\
+Optimized perceptron & 0.6299 & 0.6177 & 0.5140 \\
+Word + character LogReg & 0.6643 & 0.6643 & 0.6643 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Table~\ref{tab:case} and Fig.~\ref{fig:case} expose remaining style sensitivity. The optimized
+perceptron tolerates sentence casing relatively well but loses substantial F1
+under token-initial capitalization. The baseline makes identical predictions
+under these interventions because its vectorizers lowercase. This establishes
+invariance to these specific changes, not general semantic robustness or
+publisher transfer.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{capitalization_robustness.png}
+\caption{Frozen-model clickbait F1 under the specified casing interventions.
+The engineered models remain sensitive to changes in capitalization.}
+\label{fig:case}
+\end{figure}
+
+\subsection{Published benchmark context}\label{sec:published}
+Table~\ref{tab:published} reproduces the binary values reported in Table 7
+of Indurthi \emph{et al.}~\cite{indurthi}, alongside our optimized model.
+Our perceptron is numerically close to pineapplefish in F1 and below zingel
+and goldfish1 in both F1 and accuracy. The comparison uses the same official
+test population but is not a controlled replication. Cleanup, objectives,
+available inputs, pretrained resources and development histories differ.
+The original challenge's primary metric was regression MSE, so these F1 values
+also should not be described as its official ranking criterion.
+
+\begin{table}[t]
+\caption{Published binary scores for context, not a controlled ranking}
+\label{tab:published}
+\centering
+\begin{tabular}{lrr}
+\toprule
+System & Clickbait F1 & Accuracy (\%) \\
+\midrule
+Challenge baseline~\cite{indurthi} & 0.5521 & 83.24 \\
+pineapplefish~\cite{glenski,indurthi} & 0.6313 & 82.75 \\
+zingel~\cite{zhou,indurthi} & 0.6827 & 85.63 \\
+goldfish1~\cite{indurthi} & 0.7408 & 87.64 \\
+Our optimized perceptron & 0.6299 & 82.24 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Implementation, Efficiency, and Verification}
+Three raw-text pipelines share fitting, evaluation, cross-validation and casing
+routines. Feature extraction uses one ordered dictionary and shares tokenization
+and counts. The custom learning equations are implemented with NumPy; the
+surrounding pipeline uses scikit-learn interfaces. For $n$ examples, $d=32$
+features and $E$ epochs, the learning loop costs $O(End)$ and uses $O(d)$
+parameter/cache storage in addition to the $O(nd)$ feature matrix.
+
+A float64 matrix for all 18,459 cleaned training examples occupies 4,725,504
+bytes, approximately 4.51 MiB; this is not peak process memory. The comparison
+model uses 40,000 fitted TF-IDF terms in sparse matrices. Saved single-run fit
+times are 4.167 s, 3.863 s and 3.233 s for reference, optimized and logistic
+regression, respectively. Pipeline fitting includes feature extraction and,
+for the optimized model, threshold selection. These times exclude outer
+cross-validation and are not repeated or hardware-independent benchmarks.
+
+The 207 automated tests cover the learner and averaging convention, feature
+boundaries, empty and invalid inputs, cleanup, disjoint fitting/calibration
+data, scaler fitting boundaries, threshold ties, metrics, casing behavior,
+end-to-end execution and serialized predictions. Refactoring checks found
+identical complete feature matrices and final decision scores before and after
+code simplification. This supports behavior preservation, not a new accuracy gain.
+
+The saved optimized pipeline includes extraction, log transformation, scaler,
+weights and threshold. Weight, stability, convergence and illustrative
+explanation artifacts describe the separate full-training reference fit.
+Correlated coefficients represent conditional score contributions, not causal
+effects. The public repository\footnote{\url{https://github.com/artongerguri/clickbait-perceptron}}
+provides the CSVs, preparation script, tests, search audit, metrics, package
+versions, source/data hashes and eight figures. Running \texttt{python main.py}
+recreates the final experiments; \texttt{python -m pytest -q} runs verification.
+
+\section{Limitations}
+The corpus is historical and English, and the engineered tokenizer and
+lexicons have restricted language coverage. Text-only inputs omit images that
+may inform annotator judgments. Publisher identifiers are unavailable in the
+compact files. Training-overlap removal consults test input text and changes
+the benchmark training protocol. Neither new-publisher nor current-news
+performance is established.
+
+The configuration screen uses one fixed development split. Subsequent
+cross-validation reuses that population, and the official test set was already
+inspected. We therefore treat the modest gains as exploratory and avoid claims
+of statistical significance or superiority over published systems. Independent
+evaluation data would be needed for stronger generalization claims.
+
+\section{Conclusion}
+A compact averaged perceptron provides useful clickbait detection from 32
+linguistic features, reaching 0.6299 F1 after log scaling and separate
+training-only threshold selection. The improvement over the reference's 0.6125
+F1 comes with lower accuracy and precision; comparison with the previous
+calibrated version also reveals a recall loss. The word-plus-character
+logistic-regression baseline remains stronger at 0.6643 F1.
+
+The experiments support retaining the simple transformed feature set over
+the sparse perceptron and interaction candidates examined here. Frozen casing
+checks reveal a continuing weakness in engineered style features. The resulting
+implementation is small and inspectable, with its data preparation, decision
+rules and evaluation limits documented. Future work should prioritize a fresh
+evaluation corpus and less casing-dependent representations before another
+round of tuning on this benchmark.
+
+\IEEEtriggeratref{2}
+\begin{thebibliography}{8}
+\bibitem{potthast}
+M. Potthast \emph{et al.}, ``Crowdsourcing a large corpus of clickbait on
+Twitter,'' in \emph{Proc. 27th Int. Conf. Computational Linguistics}, 2018,
+pp. 1498--1507. [Online]. Available: \url{https://aclanthology.org/C18-1127/}
+
+\bibitem{challenge}
+Webis, ``Clickbait Challenge 2017: Shared task.'' Accessed: Dec. 1, 2026.
+[Online]. Available: \url{https://webis.de/events/clickbait-challenge/shared-task.html}
+
+\bibitem{zhou}
+Y. Zhou, ``Clickbait detection in tweets using self-attentive network,''
+\emph{arXiv:1710.05364}, 2017. [Online]. Available: \url{https://arxiv.org/abs/1710.05364}
+
+\bibitem{glenski}
+M. Glenski, E. Ayton, D. Arendt, and S. Volkova, ``Fishing for clickbaits in
+social images and texts with linguistically-infused neural network models,''
+\emph{arXiv:1710.06390}, 2017, doi: 10.48550/arXiv.1710.06390.
+
+\bibitem{indurthi}
+V. Indurthi, B. Syed, M. Gupta, and V. Varma, ``Predicting clickbait strength in
+online social media,'' in \emph{Proc. 28th Int. Conf. Computational Linguistics},
+2020, pp. 4835--4846, doi: 10.18653/v1/2020.coling-main.425.
+
+\bibitem{freund}
+Y. Freund and R. E. Schapire, ``Large margin classification using the perceptron
+algorithm,'' \emph{Machine Learning}, vol. 37, pp. 277--296, 1999,
+doi: 10.1023/A:1007662407062.
+
+\bibitem{daume}
+H. Daum\'e III, ``Practical structured learning techniques for natural language
+processing,'' Ph.D. dissertation, Univ. Southern California, Los Angeles, CA,
+USA, 2006. [Online]. Available: \url{https://users.umiacs.umd.edu/~hal3/docs/daume06thesis.pdf}
+
+\bibitem{corpus}
+M. Potthast \emph{et al.}, ``Webis Clickbait Corpus 2017
+(Webis-Clickbait-17),'' Zenodo, 2018, doi: 10.5281/zenodo.5530410.
+\end{thebibliography}
+\end{document}
