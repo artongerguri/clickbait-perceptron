@@ -23,9 +23,10 @@ from __future__ import annotations
 from numbers import Integral, Number, Real
 
 import numpy as np
+from sklearn.base import BaseEstimator, ClassifierMixin
 
 
-class AveragedPerceptron:
+class AveragedPerceptron(ClassifierMixin, BaseEstimator):
     """Binary averaged Perceptron.
 
     Parameters
@@ -107,6 +108,7 @@ class AveragedPerceptron:
         y_pm = np.where(y == self._label_pos, 1.0, -1.0)
 
         n_samples, n_features = X.shape
+        self.n_features_in_ = n_features
         rng = np.random.default_rng(self.random_state)
 
         # Current and cached (for averaging) parameters.

@@ -2,9 +2,9 @@
 
 We report the standard battery for a binary classifier — accuracy, precision,
 recall, F1 and ROC-AUC — plus a confusion matrix, rather than a single headline
-number, because on a balanced corpus precision/recall still reveal *which* kind
-of error each model makes. Stratified k-fold cross-validation quantifies the
-stability of the engineered-feature perceptron.
+number. Macro-F1, balanced accuracy and average precision help assess the
+imbalanced Webis corpus, while precision/recall reveal which errors occur.
+Training-only cross-validation lives in experiments.py.
 """
 
 from __future__ import annotations
@@ -12,6 +12,8 @@ from __future__ import annotations
 import numpy as np
 from sklearn.metrics import (
     accuracy_score,
+    average_precision_score,
+    balanced_accuracy_score,
     confusion_matrix,
     f1_score,
     precision_score,
@@ -19,8 +21,6 @@ from sklearn.metrics import (
     roc_auc_score,
     roc_curve,
 )
-from sklearn.model_selection import StratifiedKFold
-from sklearn.preprocessing import StandardScaler
 
 from . import plotting_style as ps
 
@@ -34,6 +34,8 @@ def compute_metrics(y_true, y_pred, y_score=None) -> dict:
     tn, fp, fn, tp = cm.ravel()
     metrics = {
         "accuracy": float(accuracy_score(y_true, y_pred)),
+        "balanced_accuracy": float(balanced_accuracy_score(y_true, y_pred)),
+        "macro_f1": float(f1_score(y_true, y_pred, average="macro", zero_division=0)),
         "precision": float(precision_score(y_true, y_pred, zero_division=0)),
         "recall": float(recall_score(y_true, y_pred, zero_division=0)),
         "f1": float(f1_score(y_true, y_pred, zero_division=0)),
@@ -41,43 +43,8 @@ def compute_metrics(y_true, y_pred, y_score=None) -> dict:
     }
     if y_score is not None:
         metrics["roc_auc"] = float(roc_auc_score(y_true, y_score))
+        metrics["average_precision"] = float(average_precision_score(y_true, y_score))
     return metrics
-
-
-def cross_validate_perceptron(
-    X: np.ndarray,
-    y: np.ndarray,
-    model_factory,
-    k: int = 5,
-    random_state: int = 42,
-) -> dict:
-    """Stratified k-fold CV for a feature-matrix model.
-
-    ``model_factory`` is a zero-arg callable returning a fresh estimator so each
-    fold trains from scratch. Standardization is fit on the training fold only,
-    preventing leakage.
-    """
-    skf = StratifiedKFold(n_splits=k, shuffle=True, random_state=random_state)
-    per_fold = {"accuracy": [], "precision": [], "recall": [], "f1": [], "roc_auc": []}
-
-    for train_idx, test_idx in skf.split(X, y):
-        scaler = StandardScaler()
-        X_tr = scaler.fit_transform(X[train_idx])
-        X_te = scaler.transform(X[test_idx])
-
-        model = model_factory()
-        model.fit(X_tr, y[train_idx])
-        y_pred = model.predict(X_te)
-        y_score = model.decision_function(X_te)
-
-        m = compute_metrics(y[test_idx], y_pred, y_score)
-        for key in ("accuracy", "precision", "recall", "f1", "roc_auc"):
-            per_fold[key].append(m[key])
-
-    return {
-        key: {"mean": float(np.mean(vals)), "std": float(np.std(vals))}
-        for key, vals in per_fold.items()
-    }
 
 
 # --------------------------------------------------------------------------- #

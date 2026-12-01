@@ -2,13 +2,11 @@
 
 Design note
 -----------
-Unlike most text-classification pipelines, we deliberately keep the *original*
-casing and punctuation of each headline. Capitalization style (e.g. BuzzFeed's
-"Title Case Every Word" vs. a news agency's sentence case) and punctuation
-(``!``, ``?``, ``...``) are among the strongest *stylistic* clickbait cues, so
-destroying them during cleaning would throw away signal. Normalization here is
-therefore minimal and is only used where a case-insensitive lexical match is
-needed (e.g. matching the word "you").
+Keep original casing, punctuation, and emoji so each representation can decide
+which cues to use. Lexical matching uses a separate lowercase view; TF-IDF
+lowercases inside its vectorizers. Training-only feasibility experiments found
+no clear benefit from stripping emoji or lowercasing every engineered input.
+Capitalization ablations explicitly measure the remaining style sensitivity.
 """
 
 from __future__ import annotations

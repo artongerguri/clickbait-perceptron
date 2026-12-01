@@ -26,11 +26,10 @@ Feature families
 from __future__ import annotations
 
 import re
-from dataclasses import dataclass
 
 import numpy as np
 
-from .preprocessing import clean, tokenize, tokenize_lower
+from .preprocessing import clean, _WORD_RE
 
 # --------------------------------------------------------------------------- #
 # Lexicons                                                                    #
@@ -121,272 +120,70 @@ _CLICKBAIT_PHRASE_PATTERNS = [
 ]
 
 _YEAR_RE = re.compile(r"\b(?:19|20)\d{2}\b")
-_PUNCT_EXCL = "!"
-_PUNCT_QMARK = "?"
 _ELLIPSIS_RE = re.compile(r"\.\.\.|…")
 _DOUBLE_QUOTE_RE = re.compile(r'["“”]')
 
 
-@dataclass
-class _Parsed:
-    """Precomputed views of a single headline shared across feature functions."""
-
-    raw: str
-    text: str            # cleaned, original casing
-    lower: str           # cleaned, lowercased
-    tokens: list[str]    # case-preserving word tokens
-    tokens_lc: list[str] # lowercased word tokens
-
-
-def _parse(headline: str) -> _Parsed:
-    text = clean(headline)
-    return _Parsed(
-        raw=headline,
-        text=text,
-        lower=text.lower(),
-        tokens=tokenize(text),
-        tokens_lc=tokenize_lower(text),
-    )
-
-
-# --------------------------------------------------------------------------- #
-# Feature extractor                                                           #
-# --------------------------------------------------------------------------- #
-
 class FeatureExtractor:
-    """Turns raw headlines into a named, interpretable numeric feature matrix.
-
-    The ``(name, function)`` registry guarantees that :pyattr:`feature_names`
-    and :pymeth:`transform` can never drift out of sync.
-    """
-
-    def __init__(self) -> None:
-        # Order here defines the column order of the output matrix.
-        self._registry: list[tuple[str, callable]] = [
-            # 1. Numeric / listicle
-            ("starts_with_number", self._starts_with_number),
-            ("contains_number", self._contains_number),
-            ("number_token_count", self._number_token_count),
-            ("contains_year", self._contains_year),
-            # 2. Reader address
-            ("second_person_count", self._second_person_count),
-            ("has_second_person", self._has_second_person),
-            ("first_person_count", self._first_person_count),
-            # 3. Forward reference
-            ("demonstrative_count", self._demonstrative_count),
-            ("has_forward_reference", self._has_forward_reference),
-            # 4. Clickbait phrase lexicon
-            ("clickbait_phrase_count", self._clickbait_phrase_count),
-            ("has_clickbait_phrase", self._has_clickbait_phrase),
-            # 5. Interrogative structure
-            ("is_question", self._is_question),
-            ("starts_with_question_word", self._starts_with_question_word),
-            ("starts_with_auxiliary", self._starts_with_auxiliary),
-            # 6. Hyperbole
-            ("superlative_count", self._superlative_count),
-            ("intensifier_count", self._intensifier_count),
-            # 7. Punctuation / style
-            ("exclamation_count", self._exclamation_count),
-            ("question_mark_count", self._question_mark_count),
-            ("has_ellipsis", self._has_ellipsis),
-            ("double_quote_count", self._double_quote_count),
-            ("has_colon", self._has_colon),
-            # 8. Length
-            ("word_count", self._word_count),
-            ("char_count", self._char_count),
-            ("avg_word_length", self._avg_word_length),
-            ("long_word_ratio", self._long_word_ratio),
-            # 9. Capitalization
-            ("title_case_ratio", self._title_case_ratio),
-            ("all_caps_word_count", self._all_caps_word_count),
-            ("all_caps_ratio", self._all_caps_ratio),
-            # 10. Informal register
-            ("slang_count", self._slang_count),
-            # 11. Affect
-            ("positive_word_count", self._positive_word_count),
-            ("negative_word_count", self._negative_word_count),
-            # 12. Function words
-            ("stopword_ratio", self._stopword_ratio),
-        ]
-
-    # -- public API --------------------------------------------------------- #
+    """Extract 32 named cues, sharing tokenization and counts within each post."""
 
     @property
     def feature_names(self) -> list[str]:
-        """Ordered list of feature column names."""
-        return [name for name, _ in self._registry]
+        return list(self.extract_one(""))
 
     @property
     def n_features(self) -> int:
-        return len(self._registry)
+        return len(self.feature_names)
 
     def extract_one(self, headline: str) -> dict[str, float]:
-        """Return a ``{feature_name: value}`` dict for a single headline."""
-        p = _parse(headline)
-        return {name: float(fn(p)) for name, fn in self._registry}
+        text = clean(headline)
+        tokens = _WORD_RE.findall(text)
+        lower = [token.lower() for token in tokens]
+        n = len(tokens)
+        first = lower[0] if n else ""
+        second_person = sum(token in SECOND_PERSON for token in lower)
+        phrases = sum(pattern.search(text.lower()) is not None
+                      for pattern in _CLICKBAIT_PHRASE_PATTERNS)
+        capitals = sum(token.isupper() and len(token) >= 2 for token in tokens)
+        alpha = [token for token in tokens if token[:1].isalpha()]
+        values = {
+            "starts_with_number": bool(tokens and tokens[0].isdigit()),
+            "contains_number": any(char.isdigit() for char in text),
+            "number_token_count": sum(token.isdigit() for token in tokens),
+            "contains_year": bool(_YEAR_RE.search(text)),
+            "second_person_count": second_person,
+            "has_second_person": second_person > 0,
+            "first_person_count": sum(token in FIRST_PERSON for token in lower),
+            "demonstrative_count": sum(token in DEMONSTRATIVES for token in lower),
+            "has_forward_reference": any(token in FORWARD_REF for token in lower),
+            "clickbait_phrase_count": phrases,
+            "has_clickbait_phrase": phrases > 0,
+            "is_question": text.endswith("?"),
+            "starts_with_question_word": first in QUESTION_WORDS,
+            "starts_with_auxiliary": first in AUX_STARTERS,
+            "superlative_count": sum(token in SUPERLATIVES for token in lower),
+            "intensifier_count": sum(token in INTENSIFIERS for token in lower),
+            "exclamation_count": text.count("!"),
+            "question_mark_count": text.count("?"),
+            "has_ellipsis": bool(_ELLIPSIS_RE.search(text)),
+            "double_quote_count": len(_DOUBLE_QUOTE_RE.findall(text)),
+            "has_colon": ":" in text,
+            "word_count": n,
+            "char_count": len(text),
+            "avg_word_length": sum(map(len, tokens)) / n if n else 0,
+            "long_word_ratio": sum(len(token) > 6 for token in tokens) / n if n else 0,
+            "title_case_ratio": sum(token[0].isupper() for token in alpha) / len(alpha) if alpha else 0,
+            "all_caps_word_count": capitals,
+            "all_caps_ratio": capitals / n if n else 0,
+            "slang_count": sum(token in SLANG for token in lower),
+            "positive_word_count": sum(token in POSITIVE_WORDS for token in lower),
+            "negative_word_count": sum(token in NEGATIVE_WORDS for token in lower),
+            "stopword_ratio": sum(token in STOPWORDS for token in lower) / n if n else 0,
+        }
+        return {name: float(value) for name, value in values.items()}
 
     def transform(self, headlines) -> np.ndarray:
-        """Vectorize an iterable of headlines into an ``(n, n_features)`` array."""
-        rows = []
-        for h in headlines:
-            p = _parse(h)
-            rows.append([fn(p) for _, fn in self._registry])
-        return np.asarray(rows, dtype=np.float64).reshape(-1, self.n_features)
+        rows = [list(self.extract_one(headline).values()) for headline in headlines]
+        return np.asarray(rows, dtype=float).reshape(-1, self.n_features)
 
-    # Convenience alias so the extractor is drop-in where a transform is wanted.
     __call__ = transform
-
-    # -- feature functions (each returns a scalar) -------------------------- #
-
-    # 1. Numeric / listicle
-    @staticmethod
-    def _starts_with_number(p: _Parsed) -> float:
-        return 1.0 if p.tokens and p.tokens[0].isdigit() else 0.0
-
-    @staticmethod
-    def _contains_number(p: _Parsed) -> float:
-        return 1.0 if any(c.isdigit() for c in p.text) else 0.0
-
-    @staticmethod
-    def _number_token_count(p: _Parsed) -> float:
-        return float(sum(t.isdigit() for t in p.tokens))
-
-    @staticmethod
-    def _contains_year(p: _Parsed) -> float:
-        return 1.0 if _YEAR_RE.search(p.text) else 0.0
-
-    # 2. Reader address
-    @staticmethod
-    def _second_person_count(p: _Parsed) -> float:
-        return float(sum(t in SECOND_PERSON for t in p.tokens_lc))
-
-    def _has_second_person(self, p: _Parsed) -> float:
-        return 1.0 if self._second_person_count(p) > 0 else 0.0
-
-    @staticmethod
-    def _first_person_count(p: _Parsed) -> float:
-        return float(sum(t in FIRST_PERSON for t in p.tokens_lc))
-
-    # 3. Forward reference
-    @staticmethod
-    def _demonstrative_count(p: _Parsed) -> float:
-        return float(sum(t in DEMONSTRATIVES for t in p.tokens_lc))
-
-    @staticmethod
-    def _has_forward_reference(p: _Parsed) -> float:
-        return 1.0 if any(t in FORWARD_REF for t in p.tokens_lc) else 0.0
-
-    # 4. Clickbait phrase lexicon
-    @staticmethod
-    def _clickbait_phrase_count(p: _Parsed) -> float:
-        return float(sum(pattern.search(p.lower) is not None
-                         for pattern in _CLICKBAIT_PHRASE_PATTERNS))
-
-    def _has_clickbait_phrase(self, p: _Parsed) -> float:
-        return 1.0 if self._clickbait_phrase_count(p) > 0 else 0.0
-
-    # 5. Interrogative structure
-    @staticmethod
-    def _is_question(p: _Parsed) -> float:
-        return 1.0 if p.text.endswith("?") else 0.0
-
-    @staticmethod
-    def _starts_with_question_word(p: _Parsed) -> float:
-        return 1.0 if p.tokens_lc and p.tokens_lc[0] in QUESTION_WORDS else 0.0
-
-    @staticmethod
-    def _starts_with_auxiliary(p: _Parsed) -> float:
-        return 1.0 if p.tokens_lc and p.tokens_lc[0] in AUX_STARTERS else 0.0
-
-    # 6. Hyperbole
-    @staticmethod
-    def _superlative_count(p: _Parsed) -> float:
-        # A bare "-est" suffix also occurs in words like "forest" and "arrest".
-        return float(sum(t in SUPERLATIVES for t in p.tokens_lc))
-
-    @staticmethod
-    def _intensifier_count(p: _Parsed) -> float:
-        return float(sum(t in INTENSIFIERS for t in p.tokens_lc))
-
-    # 7. Punctuation / style
-    @staticmethod
-    def _exclamation_count(p: _Parsed) -> float:
-        return float(p.text.count(_PUNCT_EXCL))
-
-    @staticmethod
-    def _question_mark_count(p: _Parsed) -> float:
-        return float(p.text.count(_PUNCT_QMARK))
-
-    @staticmethod
-    def _has_ellipsis(p: _Parsed) -> float:
-        return 1.0 if _ELLIPSIS_RE.search(p.text) else 0.0
-
-    @staticmethod
-    def _double_quote_count(p: _Parsed) -> float:
-        return float(len(_DOUBLE_QUOTE_RE.findall(p.text)))
-
-    @staticmethod
-    def _has_colon(p: _Parsed) -> float:
-        return 1.0 if ":" in p.text else 0.0
-
-    # 8. Length
-    @staticmethod
-    def _word_count(p: _Parsed) -> float:
-        return float(len(p.tokens))
-
-    @staticmethod
-    def _char_count(p: _Parsed) -> float:
-        return float(len(p.text))
-
-    @staticmethod
-    def _avg_word_length(p: _Parsed) -> float:
-        if not p.tokens:
-            return 0.0
-        return float(np.mean([len(t) for t in p.tokens]))
-
-    @staticmethod
-    def _long_word_ratio(p: _Parsed) -> float:
-        if not p.tokens:
-            return 0.0
-        return float(sum(len(t) > 6 for t in p.tokens) / len(p.tokens))
-
-    # 9. Capitalization
-    @staticmethod
-    def _title_case_ratio(p: _Parsed) -> float:
-        alpha = [t for t in p.tokens if t[:1].isalpha()]
-        if not alpha:
-            return 0.0
-        capitalized = sum(t[0].isupper() for t in alpha)
-        return float(capitalized / len(alpha))
-
-    @staticmethod
-    def _all_caps_word_count(p: _Parsed) -> float:
-        return float(sum(t.isupper() and len(t) >= 2 for t in p.tokens))
-
-    @staticmethod
-    def _all_caps_ratio(p: _Parsed) -> float:
-        if not p.tokens:
-            return 0.0
-        caps = sum(t.isupper() and len(t) >= 2 for t in p.tokens)
-        return float(caps / len(p.tokens))
-
-    # 10. Informal register
-    @staticmethod
-    def _slang_count(p: _Parsed) -> float:
-        return float(sum(t in SLANG for t in p.tokens_lc))
-
-    # 11. Affect
-    @staticmethod
-    def _positive_word_count(p: _Parsed) -> float:
-        return float(sum(t in POSITIVE_WORDS for t in p.tokens_lc))
-
-    @staticmethod
-    def _negative_word_count(p: _Parsed) -> float:
-        return float(sum(t in NEGATIVE_WORDS for t in p.tokens_lc))
-
-    # 12. Function words
-    @staticmethod
-    def _stopword_ratio(p: _Parsed) -> float:
-        if not p.tokens_lc:
-            return 0.0
-        return float(sum(t in STOPWORDS for t in p.tokens_lc) / len(p.tokens_lc))

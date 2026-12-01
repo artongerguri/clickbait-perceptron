@@ -1,7 +1,6 @@
 {
   "config": {
     "epochs": 30,
-    "test_size": 0.2,
     "seed": 42,
     "folds": 5,
     "no_cv": false,
@@ -15,661 +14,1117 @@
       "scikit-learn": "1.9.1",
       "matplotlib": "3.11.2"
     },
-    "dataset_sha256": "e6eca55878c970a2b444c628735de193f073c920da12df13e9895e128dcb9c2b",
-    "source_sha256": "52baa3d89f2542e08390c97428466517c1deeb0c1a7dcd3b0d48caacb057d56c"
+    "dataset_sha256": {
+      "webis17_train.csv": "ada9a616005c2aa3dcdd7e04a1eb1089a3d0f3a7969ac9bb650296b1cc635f6c",
+      "webis17_test.csv": "ea7559489c97a0a6bb20ed9bcdf90d228149d64d387e29468e97fa481c9e8b88"
+    },
+    "source_sha256": "ec58d507bf02093578c0cd29710b147998c75a08712d25105f3998d08c276c12"
+  },
+  "data_audit": {
+    "name": "Webis-Clickbait-17",
+    "input": "postText (news teaser text); official truthClass labels",
+    "official_train_samples": 19538,
+    "official_test_samples": 18979,
+    "removed_empty_train_posts": 54,
+    "removed_train_posts_matching_test_text": 737,
+    "removed_repeated_train_posts": 288,
+    "test_posts_with_training_text_before_cleanup": 730,
+    "empty_test_posts_retained": 66,
+    "policy": "Remove empty/repeated training text and training text also occurring in test inputs; retain all official test records. Test labels are not consulted."
   },
   "dataset": {
-    "n_samples": 32000,
-    "n_clickbait": 15999,
-    "n_non_clickbait": 16001,
-    "clickbait_ratio": 0.5,
-    "avg_words": 9.07,
-    "min_words": 1,
+    "n_samples": 37438,
+    "n_clickbait": 8797,
+    "n_non_clickbait": 28641,
+    "clickbait_ratio": 0.235,
+    "avg_words": 11.6,
+    "min_words": 0,
     "max_words": 26
   },
   "protocol": {
-    "train_samples": 25600,
-    "test_samples": 6400,
-    "validation_scope": "Training partition only; the test partition is excluded from all CV folds.",
-    "comparison": "Fixed settings, paired validation folds, and identical engineered inputs for both linear classifiers.",
-    "scope": "Exploratory in-corpus benchmark; no external or source-held-out validation."
+    "train_samples": 18459,
+    "test_samples": 18979,
+    "validation_scope": "Cleaned training partition only; all preprocessing and calibration stay inside each training fold.",
+    "optimization": "A training-only development screen selected log1p of the 32 nonnegative features, ordinary updates, and 30 epochs. Each tuned model fits weights/scaler on 80% and selects its F1 cutoff on 20%; it is never refitted afterward. See results/optimization_search.json.",
+    "scope": "Training-cleaned official Webis split, complete test set retained. This is exploratory follow-up on an already-inspected test corpus; subsequent CV also reuses the development population. No independent, publisher-held-out, or current-news claim."
+  },
+  "majority_baseline": {
+    "accuracy": 0.7621054850097476,
+    "balanced_accuracy": 0.5,
+    "macro_f1": 0.43249708459169334,
+    "precision": 0.0,
+    "recall": 0.0,
+    "f1": 0.0,
+    "confusion_matrix": {
+      "tn": 14464,
+      "fp": 0,
+      "fn": 4515,
+      "tp": 0
+    }
   },
   "averaged_perceptron": {
-    "accuracy": 0.975,
-    "precision": 0.9767879548306148,
-    "recall": 0.973125,
-    "f1": 0.9749530369442705,
+    "accuracy": 0.8340270825649402,
+    "balanced_accuracy": 0.7368578512260018,
+    "macro_f1": 0.7534703270460357,
+    "precision": 0.6887966804979253,
+    "recall": 0.5514950166112956,
+    "f1": 0.6125461254612546,
     "confusion_matrix": {
-      "tn": 3126,
-      "fp": 74,
-      "fn": 86,
-      "tp": 3114
+      "tn": 13339,
+      "fp": 1125,
+      "fn": 2025,
+      "tp": 2490
     },
-    "roc_auc": 0.996875927734375,
-    "train_time_s": 1.364,
-    "inference_time_s": 0.0002,
-    "n_updates": 25140,
+    "roc_auc": 0.8242441232641442,
+    "average_precision": 0.6403104775155777,
+    "train_time_s": 3.831,
     "n_features": 32
   },
-  "verification": {
-    "vanilla_perceptron_acc": 0.9708,
-    "averaged_perceptron_acc": 0.975,
-    "sklearn_perceptron_acc": 0.965
-  },
-  "engineered_logreg": {
-    "accuracy": 0.9759375,
-    "precision": 0.9744548286604361,
-    "recall": 0.9775,
-    "f1": 0.97597503900156,
+  "tuned_perceptron": {
+    "accuracy": 0.8224353232520154,
+    "balanced_accuracy": 0.7580463030679446,
+    "macro_f1": 0.7565556737994328,
+    "precision": 0.6247005009801786,
+    "recall": 0.6352159468438539,
+    "f1": 0.6299143421919613,
     "confusion_matrix": {
-      "tn": 3118,
-      "fp": 82,
-      "fn": 72,
-      "tp": 3128
+      "tn": 12741,
+      "fp": 1723,
+      "fn": 1647,
+      "tp": 2868
     },
-    "roc_auc": 0.997679833984375,
-    "train_time_s": 0.178,
+    "roc_auc": 0.8332900364688991,
+    "average_precision": 0.6593820658244501,
+    "train_time_s": 3.522,
     "n_features": 32
+  },
+  "word_char_logreg": {
+    "accuracy": 0.8198535223141367,
+    "balanced_accuracy": 0.7955817368236655,
+    "macro_f1": 0.7706025430483027,
+    "precision": 0.5966490299823634,
+    "recall": 0.7492801771871539,
+    "f1": 0.6643102601865488,
+    "confusion_matrix": {
+      "tn": 12177,
+      "fp": 2287,
+      "fn": 1132,
+      "tp": 3383
+    },
+    "roc_auc": 0.8744615263526689,
+    "average_precision": 0.6852453966466941,
+    "train_time_s": 3.081,
+    "n_features": 40000
+  },
+  "threshold_selection": {
+    "objective": "clickbait F1",
+    "feature_transform": "log1p then StandardScaler",
+    "fit_samples": 14767,
+    "calibration_samples": 3692,
+    "threshold": -3.821242334632151,
+    "prediction_rule": "raw_score >= threshold",
+    "zero_cutoff": {
+      "accuracy": 0.8242145178764897,
+      "balanced_accuracy": 0.7073664039123156,
+      "macro_f1": 0.726747406355619,
+      "precision": 0.6640253565768621,
+      "recall": 0.4894859813084112,
+      "f1": 0.5635507733691997,
+      "confusion_matrix": {
+        "tn": 2624,
+        "fp": 212,
+        "fn": 437,
+        "tp": 419
+      },
+      "roc_auc": 0.8099328724147478,
+      "average_precision": 0.605647640864109
+    },
+    "selected_cutoff": {
+      "accuracy": 0.8144637053087758,
+      "balanced_accuracy": 0.7324206134742892,
+      "macro_f1": 0.7357522313818335,
+      "precision": 0.6041412911084044,
+      "recall": 0.5794392523364486,
+      "f1": 0.5915324985092427,
+      "confusion_matrix": {
+        "tn": 2511,
+        "fp": 325,
+        "fn": 360,
+        "tp": 496
+      },
+      "roc_auc": 0.8099328724147478,
+      "average_precision": 0.605647640864109
+    },
+    "protocol": "Stratified fit/calibration split of supplied training data only. Scaler and weights fit only on fitting subset and remain frozen after selecting the cutoff.",
+    "zero_cutoff_test": {
+      "accuracy": 0.8362927446124664,
+      "balanced_accuracy": 0.7424576632464057,
+      "macro_f1": 0.7582375117710982,
+      "precision": 0.691304347826087,
+      "recall": 0.5634551495016611,
+      "f1": 0.6208663819402075,
+      "confusion_matrix": {
+        "tn": 13328,
+        "fp": 1136,
+        "fn": 1971,
+        "tp": 2544
+      },
+      "roc_auc": 0.8332900364688991,
+      "average_precision": 0.6593820658244501
+    }
   },
   "weight_stability": [
     {
       "feature": "starts_with_number",
-      "mean_weight": 11.310884029950214,
-      "std_weight": 0.38259651888755136,
+      "mean_weight": 4.32387856535307,
+      "std_weight": 0.1724653191253746,
       "sign_agreement": 1.0
     },
     {
       "feature": "contains_number",
-      "mean_weight": 1.595495769071547,
-      "std_weight": 0.40876042364165877,
+      "mean_weight": -0.7391750936196075,
+      "std_weight": 0.3258991334958879,
       "sign_agreement": 1.0
     },
     {
       "feature": "number_token_count",
-      "mean_weight": -1.2108750095163026,
-      "std_weight": 0.5739261828638937,
+      "mean_weight": -0.8892564052452535,
+      "std_weight": 0.35026138195805956,
       "sign_agreement": 1.0
     },
     {
       "feature": "contains_year",
-      "mean_weight": 0.07984128612333932,
-      "std_weight": 0.31753924469404704,
-      "sign_agreement": 0.8
+      "mean_weight": -1.2773726481606409,
+      "std_weight": 0.13578593074819026,
+      "sign_agreement": 1.0
     },
     {
       "feature": "second_person_count",
-      "mean_weight": 7.332510521048684,
-      "std_weight": 1.429635825751243,
+      "mean_weight": 6.639407821759258,
+      "std_weight": 0.7967243265787688,
       "sign_agreement": 1.0
     },
     {
       "feature": "has_second_person",
-      "mean_weight": -2.6841397684148443,
-      "std_weight": 1.2422011951751613,
+      "mean_weight": -3.6923018214455516,
+      "std_weight": 0.6825424865448795,
       "sign_agreement": 1.0
     },
     {
       "feature": "first_person_count",
-      "mean_weight": 5.023614794772113,
-      "std_weight": 0.38525712305143506,
+      "mean_weight": 0.28508629598596763,
+      "std_weight": 0.1403175302037381,
       "sign_agreement": 1.0
     },
     {
       "feature": "demonstrative_count",
-      "mean_weight": 5.92862844189622,
-      "std_weight": 1.2276122697697909,
+      "mean_weight": 2.004127111478383,
+      "std_weight": 0.41963353098950984,
       "sign_agreement": 1.0
     },
     {
       "feature": "has_forward_reference",
-      "mean_weight": -2.7125259877515586,
-      "std_weight": 1.1418656081903629,
+      "mean_weight": 1.6824187746786954,
+      "std_weight": 0.4094264843126988,
       "sign_agreement": 1.0
     },
     {
       "feature": "clickbait_phrase_count",
-      "mean_weight": 42.7279282155718,
-      "std_weight": 15.09341462080667,
+      "mean_weight": 2.3023924848077475,
+      "std_weight": 0.7550483255011178,
       "sign_agreement": 1.0
     },
     {
       "feature": "has_clickbait_phrase",
-      "mean_weight": -20.07793427342098,
-      "std_weight": 9.703027492139313,
+      "mean_weight": 1.1288085472129246,
+      "std_weight": 0.8516188984259453,
       "sign_agreement": 1.0
     },
     {
       "feature": "is_question",
-      "mean_weight": -19.390253703502594,
-      "std_weight": 3.1100548793293163,
+      "mean_weight": 0.9774930226924974,
+      "std_weight": 0.23113028362588262,
       "sign_agreement": 1.0
     },
     {
       "feature": "starts_with_question_word",
-      "mean_weight": 9.489990098108624,
-      "std_weight": 0.6187160919675473,
+      "mean_weight": 2.5042679262482843,
+      "std_weight": 0.15093356546098702,
       "sign_agreement": 1.0
     },
     {
       "feature": "starts_with_auxiliary",
-      "mean_weight": 22.52255413715455,
-      "std_weight": 6.758845205950065,
-      "sign_agreement": 1.0
+      "mean_weight": -0.366257133528123,
+      "std_weight": 0.3433811109378323,
+      "sign_agreement": 0.8
     },
     {
       "feature": "superlative_count",
-      "mean_weight": 4.889010774201563,
-      "std_weight": 0.5286137971974374,
+      "mean_weight": 0.6786097496014214,
+      "std_weight": 0.10571016299640644,
       "sign_agreement": 1.0
     },
     {
       "feature": "intensifier_count",
-      "mean_weight": 7.588219969627046,
-      "std_weight": 0.8444230511483944,
+      "mean_weight": 0.2665228953165012,
+      "std_weight": 0.10956372367970996,
       "sign_agreement": 1.0
     },
     {
       "feature": "exclamation_count",
-      "mean_weight": 0.7998086496098741,
-      "std_weight": 0.42562676337429095,
-      "sign_agreement": 0.0
+      "mean_weight": 0.6968160234120083,
+      "std_weight": 0.15724591746953087,
+      "sign_agreement": 1.0
     },
     {
       "feature": "question_mark_count",
-      "mean_weight": -2.3723625311979677,
-      "std_weight": 0.5661848538650006,
+      "mean_weight": 0.7934036837304212,
+      "std_weight": 0.33002731322737006,
       "sign_agreement": 1.0
     },
     {
       "feature": "has_ellipsis",
-      "mean_weight": -1.392622644812755,
-      "std_weight": 1.300776761682271,
-      "sign_agreement": 0.8
+      "mean_weight": -0.7392954023844985,
+      "std_weight": 0.35980275191186867,
+      "sign_agreement": 1.0
     },
     {
       "feature": "double_quote_count",
-      "mean_weight": 18.261500629179956,
-      "std_weight": 3.031449012849319,
+      "mean_weight": -2.568194517055635,
+      "std_weight": 0.21807710774985392,
       "sign_agreement": 1.0
     },
     {
       "feature": "has_colon",
-      "mean_weight": 3.2571461621733624,
-      "std_weight": 0.17542785449580192,
+      "mean_weight": -1.2925157534883611,
+      "std_weight": 0.19183667981994004,
       "sign_agreement": 1.0
     },
     {
       "feature": "word_count",
-      "mean_weight": 11.8464368172877,
-      "std_weight": 1.4077174925085127,
-      "sign_agreement": 1.0
+      "mean_weight": -1.0724668458827278,
+      "std_weight": 1.4607149601198601,
+      "sign_agreement": 0.6
     },
     {
       "feature": "char_count",
-      "mean_weight": -8.053787052016721,
-      "std_weight": 1.3042164190755594,
+      "mean_weight": -8.286450361291525,
+      "std_weight": 1.488385589185978,
       "sign_agreement": 1.0
     },
     {
       "feature": "avg_word_length",
-      "mean_weight": 5.9986468524358925,
-      "std_weight": 0.8065452456961455,
+      "mean_weight": 0.907777321309698,
+      "std_weight": 0.40485029342901435,
       "sign_agreement": 1.0
     },
     {
       "feature": "long_word_ratio",
-      "mean_weight": -2.7827246772540595,
-      "std_weight": 0.32307494925828484,
+      "mean_weight": -1.4854876675668351,
+      "std_weight": 0.20438465323830915,
       "sign_agreement": 1.0
     },
     {
       "feature": "title_case_ratio",
-      "mean_weight": 114.04827087843394,
-      "std_weight": 3.6474586486570266,
+      "mean_weight": -2.39121607979198,
+      "std_weight": 0.13494162185219272,
       "sign_agreement": 1.0
     },
     {
       "feature": "all_caps_word_count",
-      "mean_weight": -3.829932275036721,
-      "std_weight": 0.6148307873923741,
+      "mean_weight": -6.976069846035085,
+      "std_weight": 0.6132812571781748,
       "sign_agreement": 1.0
     },
     {
       "feature": "all_caps_ratio",
-      "mean_weight": 4.332615099026732,
-      "std_weight": 0.508248559170503,
+      "mean_weight": 4.077998528608837,
+      "std_weight": 0.6701899307362716,
       "sign_agreement": 1.0
     },
     {
       "feature": "slang_count",
-      "mean_weight": 16.297745958674646,
-      "std_weight": 0.2946339247867532,
+      "mean_weight": 2.8355554796191633,
+      "std_weight": 1.0697864647284303,
       "sign_agreement": 1.0
     },
     {
       "feature": "positive_word_count",
-      "mean_weight": 7.452187588466478,
-      "std_weight": 0.3411786274829392,
-      "sign_agreement": 1.0
+      "mean_weight": 0.09073058484077441,
+      "std_weight": 0.14428684108702666,
+      "sign_agreement": 0.6
     },
     {
       "feature": "negative_word_count",
-      "mean_weight": 5.223373227391512,
-      "std_weight": 0.3113249479956383,
+      "mean_weight": 0.46892200587532756,
+      "std_weight": 0.27834103689034345,
       "sign_agreement": 1.0
     },
     {
       "feature": "stopword_ratio",
-      "mean_weight": 7.335806246435771,
-      "std_weight": 0.24445412655586585,
+      "mean_weight": 3.322876629319024,
+      "std_weight": 0.0996896832014647,
       "sign_agreement": 1.0
     }
   ],
   "cross_validation": {
-    "n_samples": 25600,
+    "n_samples": 18459,
     "n_folds": 5,
     "models": {
       "averaged_perceptron": {
         "accuracy": {
-          "mean": 0.976875,
-          "std": 0.0006370900949336115,
+          "mean": 0.8211715534228231,
+          "std": 0.004665462141777306,
           "fold_scores": [
-            0.978125,
-            0.9763671875,
-            0.9765625,
-            0.9767578125,
-            0.9765625
+            0.8247562296858072,
+            0.8228602383531961,
+            0.816088840736728,
+            0.8152762730227519,
+            0.8268761853156327
+          ]
+        },
+        "balanced_accuracy": {
+          "mean": 0.701104512558485,
+          "std": 0.00898621239887038,
+          "fold_scores": [
+            0.7170985856082674,
+            0.6995521532235741,
+            0.6974752993811726,
+            0.6896190517349599,
+            0.701777472844451
+          ]
+        },
+        "macro_f1": {
+          "mean": 0.7205809916205956,
+          "std": 0.008232036724563551,
+          "fold_scores": [
+            0.7334293946518798,
+            0.7205396043660566,
+            0.7152598433335549,
+            0.7091759679296425,
+            0.7245001478218442
           ]
         },
         "precision": {
-          "mean": 0.9752446367561426,
-          "std": 0.0015182231759223752,
+          "mean": 0.6584371036878144,
+          "std": 0.016615921248409327,
           "fold_scores": [
-            0.9747866563227308,
-            0.9758095981271947,
-            0.9725019364833463,
-            0.9765716516985552,
-            0.9765533411488863
+            0.6548148148148148,
+            0.6677740863787376,
+            0.6394984326018809,
+            0.6446280991735537,
+            0.6854700854700855
           ]
         },
         "recall": {
-          "mean": 0.9785919182297773,
-          "std": 0.002189203334105486,
+          "mean": 0.4771188889737076,
+          "std": 0.020773120303576427,
           "fold_scores": [
-            0.981640625,
-            0.976953125,
-            0.980859375,
-            0.976953125,
-            0.9765533411488863
+            0.5163551401869159,
+            0.4696261682242991,
+            0.47607934655775963,
+            0.45507584597432904,
+            0.46845794392523366
           ]
         },
         "f1": {
-          "mean": 0.9769122262002471,
-          "std": 0.0006569982442331648,
+          "mean": 0.5529467593714409,
+          "std": 0.014433670728078718,
           "fold_scores": [
-            0.9782016348773842,
-            0.9763810267421432,
-            0.9766627771295215,
-            0.9767623511033001,
-            0.9765533411488863
+            0.5774003919007185,
+            0.551440329218107,
+            0.545819397993311,
+            0.533515731874145,
+            0.556557945870923
           ]
         },
         "roc_auc": {
-          "mean": 0.9974996642345655,
-          "std": 0.00010269725064673049,
+          "mean": 0.800046881781881,
+          "std": 0.008633766361982468,
           "fold_scores": [
-            0.9974209594726563,
-            0.997541275024414,
-            0.9975500488281249,
-            0.9973477935791016,
-            0.9976382442685308
+            0.7998536424212066,
+            0.7950703488525368,
+            0.8122399000656488,
+            0.7871925156250321,
+            0.80587800194498
+          ]
+        },
+        "average_precision": {
+          "mean": 0.6004649790020179,
+          "std": 0.01935090601237648,
+          "fold_scores": [
+            0.5841191496027781,
+            0.607243745995522,
+            0.6138414505085388,
+            0.5723594709526433,
+            0.6247610779506072
           ]
         }
       },
-      "engineered_logreg": {
+      "tuned_perceptron": {
         "accuracy": {
-          "mean": 0.9766406249999999,
-          "std": 0.000977343437749748,
+          "mean": 0.799014307590746,
+          "std": 0.015062407267380385,
           "fold_scores": [
-            0.9775390625,
-            0.97578125,
-            0.9765625,
-            0.975390625,
-            0.9779296875
+            0.7741061755146262,
+            0.807421451787649,
+            0.8179848320693391,
+            0.7914409534127844,
+            0.8041181251693308
+          ]
+        },
+        "balanced_accuracy": {
+          "mean": 0.7315054333787445,
+          "std": 0.006904970895186162,
+          "fold_scores": [
+            0.7416304720351159,
+            0.7249820399931455,
+            0.7377879852403384,
+            0.7249817356390674,
+            0.7281449339860555
+          ]
+        },
+        "macro_f1": {
+          "mean": 0.7252310748187908,
+          "std": 0.009461045112833103,
+          "fold_scores": [
+            0.7140482912332837,
+            0.7270972480612297,
+            0.74109396914446,
+            0.7171641197070997,
+            0.7267517459478804
           ]
         },
         "precision": {
-          "mean": 0.9725085007122697,
-          "std": 0.001677334296121372,
+          "mean": 0.5663044557281771,
+          "std": 0.03542751062109525,
           "fold_scores": [
-            0.9721900347624566,
-            0.9720930232558139,
-            0.9703161141094834,
-            0.9724378881987578,
-            0.9755054432348367
+            0.5096153846153846,
+            0.5870348139255702,
+            0.6123936816524909,
+            0.5461293743372216,
+            0.5763490241102182
           ]
         },
         "recall": {
-          "mean": 0.9810140985248145,
-          "std": 0.001891649824621388,
+          "mean": 0.6055633103959694,
+          "std": 0.03891124681514132,
           "fold_scores": [
-            0.983203125,
-            0.9796875,
-            0.983203125,
-            0.978515625,
-            0.980461117624072
+            0.6810747663551402,
+            0.5712616822429907,
+            0.588098016336056,
+            0.6009334889148191,
+            0.5864485981308412
           ]
         },
         "f1": {
-          "mean": 0.9767404915371832,
-          "std": 0.0009751457114620969,
+          "mean": 0.5831236051158826,
+          "std": 0.009202881483138168,
           "fold_scores": [
-            0.9776655661293455,
-            0.9758754863813229,
-            0.9767171129220024,
-            0.9754672897196262,
-            0.9779770025336192
+            0.583,
+            0.5790408525754884,
+            0.6,
+            0.5722222222222222,
+            0.5813549507817024
           ]
         },
         "roc_auc": {
-          "mean": 0.9978229674755829,
-          "std": 0.0002750031071573222,
+          "mean": 0.8094385176237122,
+          "std": 0.008277632972531354,
           "fold_scores": [
-            0.9976399230957032,
-            0.9976729583740235,
-            0.9980500793457032,
-            0.9975119781494141,
-            0.9982398984130704
+            0.8092295074674084,
+            0.8029262041443127,
+            0.8215056418868166,
+            0.7983919130554682,
+            0.8151393215645553
+          ]
+        },
+        "average_precision": {
+          "mean": 0.6210322990319039,
+          "std": 0.01901800890199191,
+          "fold_scores": [
+            0.6064757290821888,
+            0.6315385528485302,
+            0.6275072126753478,
+            0.5929752207862258,
+            0.6466647797672275
           ]
         }
       },
-      "tfidf_logreg_baseline": {
+      "word_char_logreg": {
         "accuracy": {
-          "mean": 0.966015625,
-          "std": 0.0029672076585676686,
+          "mean": 0.8111490777396806,
+          "std": 0.0036773114230935593,
           "fold_scores": [
-            0.965234375,
-            0.9638671875,
-            0.96484375,
-            0.9642578125,
-            0.971875
+            0.8090465872156013,
+            0.8179848320693391,
+            0.8079631635969664,
+            0.8087757313109426,
+            0.8119750745055541
+          ]
+        },
+        "balanced_accuracy": {
+          "mean": 0.7717550866276783,
+          "std": 0.004601590292489565,
+          "fold_scores": [
+            0.7778314197962115,
+            0.7697840185597722,
+            0.7764464859369566,
+            0.768834311891488,
+            0.7658791969539633
+          ]
+        },
+        "macro_f1": {
+          "mean": 0.7523443962919567,
+          "std": 0.0024289203974842528,
+          "fold_scores": [
+            0.7533030311617872,
+            0.7564310992361376,
+            0.7520681994590757,
+            0.7494964079664416,
+            0.7504232436363409
           ]
         },
         "precision": {
-          "mean": 0.9742468203111558,
-          "std": 0.003539732208196457,
+          "mean": 0.5771233009032505,
+          "std": 0.009419321947757985,
           "fold_scores": [
-            0.9733704292527822,
-            0.9688116857481247,
-            0.9756195043964828,
-            0.9736946990833001,
-            0.9797377830750894
+            0.5698427382053654,
+            0.5938775510204082,
+            0.5683918669131238,
+            0.5726660250240616,
+            0.5808383233532934
           ]
         },
         "recall": {
-          "mean": 0.9573409107561547,
-          "std": 0.0036293395925162237,
+          "mean": 0.6982682472000785,
+          "std": 0.01744034023681001,
           "fold_scores": [
-            0.956640625,
-            0.95859375,
-            0.953515625,
-            0.954296875,
-            0.9636576787807737
+            0.719626168224299,
+            0.6799065420560748,
+            0.7176196032672112,
+            0.6942823803967327,
+            0.6799065420560748
           ]
         },
         "f1": {
-          "mean": 0.9657157988464448,
-          "std": 0.002989849224889997,
+          "mean": 0.6316973705421509,
+          "std": 0.0038674888717407175,
           "fold_scores": [
-            0.9649330181245075,
-            0.9636756332220695,
-            0.9644409324377716,
-            0.9638982047741171,
-            0.9716312056737588
+            0.6360351058337635,
+            0.6339869281045751,
+            0.6343476018566271,
+            0.6276371308016878,
+            0.6264800861141012
           ]
         },
         "roc_auc": {
-          "mean": 0.9947089537193626,
-          "std": 0.00040620401535316033,
+          "mean": 0.8534722779038961,
+          "std": 0.004688930740713037,
           "fold_scores": [
-            0.9945196533203124,
-            0.9945088195800782,
-            0.9947314453124999,
-            0.9943087768554688,
-            0.9954760735284536
+            0.8524663702990919,
+            0.8570857170162003,
+            0.8599692541349484,
+            0.8464497169281301,
+            0.85139033114111
+          ]
+        },
+        "average_precision": {
+          "mean": 0.6551288255642855,
+          "std": 0.010683856351037555,
+          "fold_scores": [
+            0.635352197302877,
+            0.6647690219287176,
+            0.6620745258699064,
+            0.6526411542223824,
+            0.6608072284975447
           ]
         }
+      }
+    },
+    "threshold_validation": {
+      "protocol": "Each outer training fold has its own inner 80/20 fitting/calibration split. Transformations, weights, and cutoff stay frozen before outer validation. Cutoffs are never transferred to refitted models.",
+      "folds": [
+        {
+          "selection": {
+            "objective": "clickbait F1",
+            "feature_transform": "log1p then StandardScaler",
+            "fit_samples": 11813,
+            "calibration_samples": 2954,
+            "threshold": -8.176625880612281,
+            "prediction_rule": "raw_score >= threshold",
+            "zero_cutoff": {
+              "accuracy": 0.8104265402843602,
+              "balanced_accuracy": 0.6875487770746945,
+              "macro_f1": 0.7049877304114592,
+              "precision": 0.6242544731610338,
+              "recall": 0.4583941605839416,
+              "f1": 0.5286195286195287,
+              "confusion_matrix": {
+                "tn": 2080,
+                "fp": 189,
+                "fn": 371,
+                "tp": 314
+              },
+              "roc_auc": 0.7954116576002161,
+              "average_precision": 0.5829294061997238
+            },
+            "selected_cutoff": {
+              "accuracy": 0.7721733243060257,
+              "balanced_accuracy": 0.7232862478406192,
+              "macro_f1": 0.7043316139419868,
+              "precision": 0.5070257611241218,
+              "recall": 0.6321167883211679,
+              "f1": 0.5627030539311241,
+              "confusion_matrix": {
+                "tn": 1848,
+                "fp": 421,
+                "fn": 252,
+                "tp": 433
+              },
+              "roc_auc": 0.7954116576002161,
+              "average_precision": 0.5829294061997238
+            },
+            "protocol": "Stratified fit/calibration split of supplied training data only. Scaler and weights fit only on fitting subset and remain frozen after selecting the cutoff."
+          },
+          "zero_cutoff_validation": {
+            "accuracy": 0.8285482123510293,
+            "balanced_accuracy": 0.7269073856820848,
+            "macro_f1": 0.7419220470821022,
+            "precision": 0.6599713055954088,
+            "recall": 0.5373831775700935,
+            "f1": 0.5924018029620091,
+            "confusion_matrix": {
+              "tn": 2599,
+              "fp": 237,
+              "fn": 396,
+              "tp": 460
+            },
+            "roc_auc": 0.8092295074674084,
+            "average_precision": 0.6064757290821888
+          }
+        },
+        {
+          "selection": {
+            "objective": "clickbait F1",
+            "feature_transform": "log1p then StandardScaler",
+            "fit_samples": 11813,
+            "calibration_samples": 2954,
+            "threshold": -4.788681961827907,
+            "prediction_rule": "raw_score >= threshold",
+            "zero_cutoff": {
+              "accuracy": 0.8232904536222072,
+              "balanced_accuracy": 0.7050946910597614,
+              "macro_f1": 0.724659357047811,
+              "precision": 0.6626746506986028,
+              "recall": 0.4846715328467153,
+              "f1": 0.5598650927487352,
+              "confusion_matrix": {
+                "tn": 2100,
+                "fp": 169,
+                "fn": 353,
+                "tp": 332
+              },
+              "roc_auc": 0.8083930346498185,
+              "average_precision": 0.6040412980694196
+            },
+            "selected_cutoff": {
+              "accuracy": 0.8080568720379147,
+              "balanced_accuracy": 0.7379819400166638,
+              "macro_f1": 0.7344810022556745,
+              "precision": 0.5826330532212886,
+              "recall": 0.6072992700729927,
+              "f1": 0.5947105075053609,
+              "confusion_matrix": {
+                "tn": 1971,
+                "fp": 298,
+                "fn": 269,
+                "tp": 416
+              },
+              "roc_auc": 0.8083930346498185,
+              "average_precision": 0.6040412980694196
+            },
+            "protocol": "Stratified fit/calibration split of supplied training data only. Scaler and weights fit only on fitting subset and remain frozen after selecting the cutoff."
+          },
+          "zero_cutoff_validation": {
+            "accuracy": 0.8282773564463706,
+            "balanced_accuracy": 0.7051172837878807,
+            "macro_f1": 0.7276743831067296,
+            "precision": 0.6875,
+            "recall": 0.47546728971962615,
+            "f1": 0.5621546961325967,
+            "confusion_matrix": {
+              "tn": 2651,
+              "fp": 185,
+              "fn": 449,
+              "tp": 407
+            },
+            "roc_auc": 0.8029262041443127,
+            "average_precision": 0.6315385528485302
+          }
+        },
+        {
+          "selection": {
+            "objective": "clickbait F1",
+            "feature_transform": "log1p then StandardScaler",
+            "fit_samples": 11813,
+            "calibration_samples": 2954,
+            "threshold": -3.511017555025404,
+            "prediction_rule": "raw_score >= threshold",
+            "zero_cutoff": {
+              "accuracy": 0.8266756939742722,
+              "balanced_accuracy": 0.7078078706012166,
+              "macro_f1": 0.7285598911689645,
+              "precision": 0.6754563894523327,
+              "recall": 0.48613138686131385,
+              "f1": 0.565365025466893,
+              "confusion_matrix": {
+                "tn": 2109,
+                "fp": 160,
+                "fn": 352,
+                "tp": 333
+              },
+              "roc_auc": 0.8035328595831469,
+              "average_precision": 0.6105759027224629
+            },
+            "selected_cutoff": {
+              "accuracy": 0.8188896411645227,
+              "balanced_accuracy": 0.7292369705294786,
+              "macro_f1": 0.7369048837881009,
+              "precision": 0.6209677419354839,
+              "recall": 0.5620437956204379,
+              "f1": 0.5900383141762452,
+              "confusion_matrix": {
+                "tn": 2034,
+                "fp": 235,
+                "fn": 300,
+                "tp": 385
+              },
+              "roc_auc": 0.8035328595831469,
+              "average_precision": 0.6105759027224629
+            },
+            "protocol": "Stratified fit/calibration split of supplied training data only. Scaler and weights fit only on fitting subset and remain frozen after selecting the cutoff."
+          },
+          "zero_cutoff_validation": {
+            "accuracy": 0.8223185265438786,
+            "balanced_accuracy": 0.7080447564305985,
+            "macro_f1": 0.7261325806918513,
+            "precision": 0.6553323029366306,
+            "recall": 0.49474912485414235,
+            "f1": 0.5638297872340425,
+            "confusion_matrix": {
+              "tn": 2612,
+              "fp": 223,
+              "fn": 433,
+              "tp": 424
+            },
+            "roc_auc": 0.8215056418868166,
+            "average_precision": 0.6275072126753478
+          }
+        },
+        {
+          "selection": {
+            "objective": "clickbait F1",
+            "feature_transform": "log1p then StandardScaler",
+            "fit_samples": 11813,
+            "calibration_samples": 2954,
+            "threshold": -6.468218794488516,
+            "prediction_rule": "raw_score >= threshold",
+            "zero_cutoff": {
+              "accuracy": 0.8246445497630331,
+              "balanced_accuracy": 0.7090335303181889,
+              "macro_f1": 0.7281393532504838,
+              "precision": 0.6640471512770137,
+              "recall": 0.49343065693430654,
+              "f1": 0.5661641541038526,
+              "confusion_matrix": {
+                "tn": 2098,
+                "fp": 171,
+                "fn": 347,
+                "tp": 338
+              },
+              "roc_auc": 0.8117666549783982,
+              "average_precision": 0.6214702875255423
+            },
+            "selected_cutoff": {
+              "accuracy": 0.7979011509817197,
+              "balanced_accuracy": 0.7390145824553729,
+              "macro_f1": 0.72831408464309,
+              "precision": 0.5568475452196382,
+              "recall": 0.6291970802919709,
+              "f1": 0.590815627141878,
+              "confusion_matrix": {
+                "tn": 1926,
+                "fp": 343,
+                "fn": 254,
+                "tp": 431
+              },
+              "roc_auc": 0.8117666549783982,
+              "average_precision": 0.6214702875255423
+            },
+            "protocol": "Stratified fit/calibration split of supplied training data only. Scaler and weights fit only on fitting subset and remain frozen after selecting the cutoff."
+          },
+          "zero_cutoff_validation": {
+            "accuracy": 0.8220476706392199,
+            "balanced_accuracy": 0.7037977523002805,
+            "macro_f1": 0.7231004741430238,
+            "precision": 0.6592356687898089,
+            "recall": 0.4830805134189031,
+            "f1": 0.5575757575757576,
+            "confusion_matrix": {
+              "tn": 2621,
+              "fp": 214,
+              "fn": 443,
+              "tp": 414
+            },
+            "roc_auc": 0.7983919130554682,
+            "average_precision": 0.5929752207862258
+          }
+        },
+        {
+          "selection": {
+            "objective": "clickbait F1",
+            "feature_transform": "log1p then StandardScaler",
+            "fit_samples": 11814,
+            "calibration_samples": 2954,
+            "threshold": -5.577352489897832,
+            "prediction_rule": "raw_score >= threshold",
+            "zero_cutoff": {
+              "accuracy": 0.8334461746784022,
+              "balanced_accuracy": 0.7188394514448952,
+              "macro_f1": 0.740155216605259,
+              "precision": 0.6933867735470942,
+              "recall": 0.5051094890510949,
+              "f1": 0.5844594594594594,
+              "confusion_matrix": {
+                "tn": 2116,
+                "fp": 153,
+                "fn": 339,
+                "tp": 346
+              },
+              "roc_auc": 0.8180210581850584,
+              "average_precision": 0.6457478893235529
+            },
+            "selected_cutoff": {
+              "accuracy": 0.8151658767772512,
+              "balanced_accuracy": 0.7553486696284095,
+              "macro_f1": 0.7478860294117647,
+              "precision": 0.5935397039030955,
+              "recall": 0.6437956204379562,
+              "f1": 0.6176470588235294,
+              "confusion_matrix": {
+                "tn": 1967,
+                "fp": 302,
+                "fn": 244,
+                "tp": 441
+              },
+              "roc_auc": 0.8180210581850584,
+              "average_precision": 0.6457478893235529
+            },
+            "protocol": "Stratified fit/calibration split of supplied training data only. Scaler and weights fit only on fitting subset and remain frozen after selecting the cutoff."
+          },
+          "zero_cutoff_validation": {
+            "accuracy": 0.8322947710647521,
+            "balanced_accuracy": 0.7118287346091084,
+            "macro_f1": 0.7347913837487581,
+            "precision": 0.6984924623115578,
+            "recall": 0.4871495327102804,
+            "f1": 0.5739848589125947,
+            "confusion_matrix": {
+              "tn": 2655,
+              "fp": 180,
+              "fn": 439,
+              "tp": 417
+            },
+            "roc_auc": 0.8151393215645553,
+            "average_precision": 0.6466647797672275
+          }
+        }
+      ],
+      "zero_cutoff_f1": {
+        "mean": 0.5699893805634002,
+        "fold_scores": [
+          0.5924018029620091,
+          0.5621546961325967,
+          0.5638297872340425,
+          0.5575757575757576,
+          0.5739848589125947
+        ]
       }
     }
   },
-  "tfidf_logreg_baseline": {
-    "accuracy": 0.96890625,
-    "precision": 0.9740916271721959,
-    "recall": 0.9634375,
-    "f1": 0.9687352710133543,
-    "confusion_matrix": {
-      "tn": 3118,
-      "fp": 82,
-      "fn": 117,
-      "tp": 3083
-    },
-    "roc_auc": 0.9957178710937499,
-    "train_time_s": 0.723,
-    "n_features": 20000
-  },
   "capitalization_robustness": {
     "variants": {
-      "full": {
+      "averaged_perceptron": {
         "n_features": 32,
-        "feature_names": [
-          "starts_with_number",
-          "contains_number",
-          "number_token_count",
-          "contains_year",
-          "second_person_count",
-          "has_second_person",
-          "first_person_count",
-          "demonstrative_count",
-          "has_forward_reference",
-          "clickbait_phrase_count",
-          "has_clickbait_phrase",
-          "is_question",
-          "starts_with_question_word",
-          "starts_with_auxiliary",
-          "superlative_count",
-          "intensifier_count",
-          "exclamation_count",
-          "question_mark_count",
-          "has_ellipsis",
-          "double_quote_count",
-          "has_colon",
-          "word_count",
-          "char_count",
-          "avg_word_length",
-          "long_word_ratio",
-          "title_case_ratio",
-          "all_caps_word_count",
-          "all_caps_ratio",
-          "slang_count",
-          "positive_word_count",
-          "negative_word_count",
-          "stopword_ratio"
-        ],
         "conditions": {
           "original": {
-            "accuracy": 0.975,
-            "precision": 0.9767879548306148,
-            "recall": 0.973125,
-            "f1": 0.9749530369442705,
+            "accuracy": 0.8340270825649402,
+            "balanced_accuracy": 0.7368578512260018,
+            "macro_f1": 0.7534703270460357,
+            "precision": 0.6887966804979253,
+            "recall": 0.5514950166112956,
+            "f1": 0.6125461254612546,
             "confusion_matrix": {
-              "tn": 3126,
-              "fp": 74,
-              "fn": 86,
-              "tp": 3114
+              "tn": 13339,
+              "fp": 1125,
+              "fn": 2025,
+              "tp": 2490
             },
-            "roc_auc": 0.996875927734375,
+            "roc_auc": 0.8242441232641442,
+            "average_precision": 0.6403104775155777,
             "prediction_changes_vs_original": 0
           },
           "sentence_case": {
-            "accuracy": 0.50171875,
-            "precision": 1.0,
-            "recall": 0.0034375,
-            "f1": 0.006851448146994706,
+            "accuracy": 0.8227514621423678,
+            "balanced_accuracy": 0.7460659726305627,
+            "macro_f1": 0.7507820742404137,
+            "precision": 0.6349355216881595,
+            "recall": 0.5997785160575858,
+            "f1": 0.6168564920273348,
             "confusion_matrix": {
-              "tn": 3200,
-              "fp": 0,
-              "fn": 3189,
-              "tp": 11
+              "tn": 12907,
+              "fp": 1557,
+              "fn": 1807,
+              "tp": 2708
             },
-            "roc_auc": 0.7865444335937499,
-            "prediction_changes_vs_original": 3177
+            "roc_auc": 0.817215216118347,
+            "average_precision": 0.6245114893545849,
+            "prediction_changes_vs_original": 680
           },
           "capitalized_tokens": {
-            "accuracy": 0.6734375,
-            "precision": 0.6077251552795031,
-            "recall": 0.9784375,
-            "f1": 0.7497605363984674,
+            "accuracy": 0.8145845408082618,
+            "balanced_accuracy": 0.6404636646282303,
+            "macro_f1": 0.6652635795351642,
+            "precision": 0.7785234899328859,
+            "recall": 0.30830564784053155,
+            "f1": 0.44169443122322705,
             "confusion_matrix": {
-              "tn": 1179,
-              "fp": 2021,
-              "fn": 69,
-              "tp": 3131
+              "tn": 14068,
+              "fp": 396,
+              "fn": 3123,
+              "tp": 1392
             },
-            "roc_auc": 0.94671826171875,
-            "prediction_changes_vs_original": 1964
+            "roc_auc": 0.8212530334602456,
+            "average_precision": 0.6416262604357723,
+            "prediction_changes_vs_original": 1827
           }
         }
       },
-      "without_capitalization": {
-        "n_features": 29,
-        "feature_names": [
-          "starts_with_number",
-          "contains_number",
-          "number_token_count",
-          "contains_year",
-          "second_person_count",
-          "has_second_person",
-          "first_person_count",
-          "demonstrative_count",
-          "has_forward_reference",
-          "clickbait_phrase_count",
-          "has_clickbait_phrase",
-          "is_question",
-          "starts_with_question_word",
-          "starts_with_auxiliary",
-          "superlative_count",
-          "intensifier_count",
-          "exclamation_count",
-          "question_mark_count",
-          "has_ellipsis",
-          "double_quote_count",
-          "has_colon",
-          "word_count",
-          "char_count",
-          "avg_word_length",
-          "long_word_ratio",
-          "slang_count",
-          "positive_word_count",
-          "negative_word_count",
-          "stopword_ratio"
-        ],
+      "tuned_perceptron": {
+        "n_features": 32,
         "conditions": {
           "original": {
-            "accuracy": 0.90890625,
-            "precision": 0.9285948247625286,
-            "recall": 0.8859375,
-            "f1": 0.906764752918599,
+            "accuracy": 0.8224353232520154,
+            "balanced_accuracy": 0.7580463030679446,
+            "macro_f1": 0.7565556737994328,
+            "precision": 0.6247005009801786,
+            "recall": 0.6352159468438539,
+            "f1": 0.6299143421919613,
             "confusion_matrix": {
-              "tn": 2982,
-              "fp": 218,
-              "fn": 365,
-              "tp": 2835
+              "tn": 12741,
+              "fp": 1723,
+              "fn": 1647,
+              "tp": 2868
             },
-            "roc_auc": 0.9554791015624999,
+            "roc_auc": 0.8332900364688991,
+            "average_precision": 0.6593820658244501,
             "prediction_changes_vs_original": 0
           },
           "sentence_case": {
-            "accuracy": 0.90890625,
-            "precision": 0.9285948247625286,
-            "recall": 0.8859375,
-            "f1": 0.906764752918599,
+            "accuracy": 0.7909795036619421,
+            "balanced_accuracy": 0.7630792898426092,
+            "macro_f1": 0.736940675079645,
+            "precision": 0.5467417263732515,
+            "recall": 0.7098560354374308,
+            "f1": 0.6177122482413029,
             "confusion_matrix": {
-              "tn": 2982,
-              "fp": 218,
-              "fn": 365,
-              "tp": 2835
+              "tn": 11807,
+              "fp": 2657,
+              "fn": 1310,
+              "tp": 3205
             },
-            "roc_auc": 0.9554791015624999,
-            "prediction_changes_vs_original": 0
+            "roc_auc": 0.8283842605523377,
+            "average_precision": 0.6510760863736785,
+            "prediction_changes_vs_original": 1273
           },
           "capitalized_tokens": {
-            "accuracy": 0.90890625,
-            "precision": 0.9285948247625286,
-            "recall": 0.8859375,
-            "f1": 0.906764752918599,
+            "accuracy": 0.8276516149428316,
+            "balanced_accuracy": 0.6747832783298543,
+            "macro_f1": 0.7046452116554545,
+            "precision": 0.7806859205776173,
+            "recall": 0.3831672203765227,
+            "f1": 0.514039518645075,
             "confusion_matrix": {
-              "tn": 2982,
-              "fp": 218,
-              "fn": 365,
-              "tp": 2835
+              "tn": 13978,
+              "fp": 486,
+              "fn": 2785,
+              "tp": 1730
             },
-            "roc_auc": 0.9554791015624999,
-            "prediction_changes_vs_original": 0
+            "roc_auc": 0.8280466981374768,
+            "average_precision": 0.6559353315040506,
+            "prediction_changes_vs_original": 2375
           }
         }
       },
-      "title_case_only": {
-        "n_features": 1,
-        "feature_names": [
-          "title_case_ratio"
-        ],
+      "word_char_logreg": {
+        "n_features": 40000,
         "conditions": {
           "original": {
-            "accuracy": 0.96171875,
-            "precision": 0.9375185075510808,
-            "recall": 0.989375,
-            "f1": 0.962748973696214,
+            "accuracy": 0.8198535223141367,
+            "balanced_accuracy": 0.7955817368236655,
+            "macro_f1": 0.7706025430483027,
+            "precision": 0.5966490299823634,
+            "recall": 0.7492801771871539,
+            "f1": 0.6643102601865488,
             "confusion_matrix": {
-              "tn": 2989,
-              "fp": 211,
-              "fn": 34,
-              "tp": 3166
+              "tn": 12177,
+              "fp": 2287,
+              "fn": 1132,
+              "tp": 3383
             },
-            "roc_auc": 0.966003515625,
+            "roc_auc": 0.8744615263526689,
+            "average_precision": 0.6852453966466941,
             "prediction_changes_vs_original": 0
           },
           "sentence_case": {
-            "accuracy": 0.5,
-            "precision": 0.0,
-            "recall": 0.0,
-            "f1": 0.0,
+            "accuracy": 0.8198535223141367,
+            "balanced_accuracy": 0.7955817368236655,
+            "macro_f1": 0.7706025430483027,
+            "precision": 0.5966490299823634,
+            "recall": 0.7492801771871539,
+            "f1": 0.6643102601865488,
             "confusion_matrix": {
-              "tn": 3200,
-              "fp": 0,
-              "fn": 3200,
-              "tp": 0
+              "tn": 12177,
+              "fp": 2287,
+              "fn": 1132,
+              "tp": 3383
             },
-            "roc_auc": 0.217827880859375,
-            "prediction_changes_vs_original": 3377
+            "roc_auc": 0.8744615263526689,
+            "average_precision": 0.6852453966466941,
+            "prediction_changes_vs_original": 0
           },
           "capitalized_tokens": {
-            "accuracy": 0.5,
-            "precision": 0.5,
-            "recall": 1.0,
-            "f1": 0.6666666666666666,
+            "accuracy": 0.8198535223141367,
+            "balanced_accuracy": 0.7955817368236655,
+            "macro_f1": 0.7706025430483027,
+            "precision": 0.5966490299823634,
+            "recall": 0.7492801771871539,
+            "f1": 0.6643102601865488,
             "confusion_matrix": {
-              "tn": 0,
-              "fp": 3200,
-              "fn": 0,
-              "tp": 3200
+              "tn": 12177,
+              "fp": 2287,
+              "fn": 1132,
+              "tp": 3383
             },
-            "roc_auc": 0.5,
-            "prediction_changes_vs_original": 3023
+            "roc_auc": 0.8744615263526689,
+            "average_precision": 0.6852453966466941,
+            "prediction_changes_vs_original": 0
           }
         }
       }
     },
-    "protocol": "Each feature variant is trained on original training headlines only. Its model and training-only scaler are frozen across three versions of the same held-out headlines, with the same labels: original, sentence case (str.capitalize), and capitalized token initials (remaining characters preserved). prediction_changes_vs_original is a count of changed predictions. This is a controlled casing sensitivity test, not an evaluation on new publishers."
+    "protocol": "All fitted models, transformations, and cutoffs remain frozen. Labels are unchanged. Sentence case uses str.capitalize(); capitalized tokens change only ASCII token initials, preserving punctuation and spacing. This measures specified casing changes, not new publishers or current news."
   },
   "feature_names": [
     "starts_with_number",
@@ -705,239 +1160,239 @@
     "negative_word_count",
     "stopword_ratio"
   ],
-  "interpretation_note": "Coefficients describe this fitted model, conditional on its other inputs; correlated features can redistribute weights. Fold sign agreement is descriptive, not a causal effect or confidence interval.",
+  "interpretation_note": "Weights, fold stability, convergence, and examples describe the original full-training reference perceptron. The log-scaled calibrated perceptron is a separate fit. Correlated coefficients are conditional descriptions, not causal effects.",
   "interpretability_examples": [
     {
       "headline": "17 Things Only People Who Love Coffee Will Understand",
-      "decision_score": 89.977325672625,
+      "decision_score": 14.949413388484288,
       "prediction": "clickbait",
-      "bias": -44.027486943376374,
-      "other_contribution": -19.112935451116442,
+      "bias": -13.548199526519085,
+      "other_contribution": 0.5054978545588682,
       "top_contributions": [
+        {
+          "feature": "starts_with_number",
+          "raw_value": 1.0,
+          "contribution": 21.920116847629835
+        },
         {
           "feature": "title_case_ratio",
           "raw_value": 1.0,
-          "contribution": 88.79581915976777
+          "contribution": -9.832947951282161
         },
         {
           "feature": "clickbait_phrase_count",
           "raw_value": 1.0,
-          "contribution": 80.08180432371205
+          "contribution": 9.497617482778416
         },
         {
-          "feature": "has_clickbait_phrase",
-          "raw_value": 1.0,
-          "contribution": -63.07514991355085
-        },
-        {
-          "feature": "positive_word_count",
-          "raw_value": 1.0,
-          "contribution": 31.13802325429446
-        },
-        {
-          "feature": "starts_with_number",
-          "raw_value": 1.0,
-          "contribution": 23.07668829346688
+          "feature": "char_count",
+          "raw_value": 53.0,
+          "contribution": 7.029985251958726
         },
         {
           "feature": "stopword_ratio",
           "raw_value": 0.1111111111111111,
-          "contribution": -6.899437050572486
+          "contribution": -3.4736269349262328
+        },
+        {
+          "feature": "all_caps_word_count",
+          "raw_value": 0.0,
+          "contribution": 2.850970364285923
         }
       ]
     },
     {
       "headline": "You Won't Believe What This Dog Did Next",
-      "decision_score": 53.652668567697106,
+      "decision_score": 22.393967749300742,
       "prediction": "clickbait",
-      "bias": -44.027486943376374,
-      "other_contribution": -24.862414573010938,
+      "bias": -13.548199526519085,
+      "other_contribution": 14.606936916632304,
       "top_contributions": [
+        {
+          "feature": "second_person_count",
+          "raw_value": 1.0,
+          "contribution": 16.696051525640044
+        },
+        {
+          "feature": "has_second_person",
+          "raw_value": 1.0,
+          "contribution": -12.562763019865967
+        },
+        {
+          "feature": "char_count",
+          "raw_value": 40.0,
+          "contribution": 12.0077793698254
+        },
         {
           "feature": "title_case_ratio",
           "raw_value": 1.0,
-          "contribution": 88.79581915976777
+          "contribution": -9.832947951282161
         },
         {
           "feature": "clickbait_phrase_count",
           "raw_value": 1.0,
-          "contribution": 80.08180432371205
-        },
-        {
-          "feature": "has_clickbait_phrase",
-          "raw_value": 1.0,
-          "contribution": -63.07514991355085
+          "contribution": 9.497617482778416
         },
         {
           "feature": "demonstrative_count",
           "raw_value": 1.0,
-          "contribution": 15.619051427751705
-        },
-        {
-          "feature": "second_person_count",
-          "raw_value": 1.0,
-          "contribution": 9.249058328530218
-        },
-        {
-          "feature": "has_forward_reference",
-          "raw_value": 1.0,
-          "contribution": -8.128013242126455
+          "contribution": 5.529492952091794
         }
       ]
     },
     {
       "headline": "Which Disney Princess Are You Based On Your Zodiac Sign",
-      "decision_score": 202.03274404575322,
+      "decision_score": 47.68673964524261,
       "prediction": "clickbait",
-      "bias": -44.027486943376374,
-      "other_contribution": -26.39135710322023,
+      "bias": -13.548199526519085,
+      "other_contribution": 9.856814810403279,
       "top_contributions": [
+        {
+          "feature": "second_person_count",
+          "raw_value": 2.0,
+          "contribution": 35.50892022981472
+        },
         {
           "feature": "clickbait_phrase_count",
           "raw_value": 2.0,
-          "contribution": 179.81395993214895
+          "contribution": 19.623326222215102
         },
         {
-          "feature": "title_case_ratio",
+          "feature": "has_second_person",
           "raw_value": 1.0,
-          "contribution": 88.79581915976777
-        },
-        {
-          "feature": "has_clickbait_phrase",
-          "raw_value": 1.0,
-          "contribution": -63.07514991355085
+          "contribution": -12.562763019865967
         },
         {
           "feature": "starts_with_question_word",
           "raw_value": 1.0,
-          "contribution": 36.51210739732353
+          "contribution": 12.377418108189794
         },
         {
-          "feature": "second_person_count",
-          "raw_value": 2.0,
-          "contribution": 22.049139051331256
+          "feature": "title_case_ratio",
+          "raw_value": 1.0,
+          "contribution": -9.832947951282161
         },
         {
-          "feature": "stopword_ratio",
-          "raw_value": 0.4,
-          "contribution": 8.355712465329159
+          "feature": "char_count",
+          "raw_value": 55.0,
+          "contribution": 6.2641707722869295
         }
       ]
     },
     {
       "headline": "Senate Approves Budget Deal After Months of Negotiation",
-      "decision_score": -47.591185488086765,
+      "decision_score": -17.174433489045725,
       "prediction": "not clickbait",
-      "bias": -44.027486943376374,
-      "other_contribution": -29.297789521694042,
+      "bias": -13.548199526519085,
+      "other_contribution": -0.9912746431555126,
       "top_contributions": [
         {
           "feature": "title_case_ratio",
           "raw_value": 0.875,
-          "contribution": 40.59403357335905
+          "contribution": -8.125256207216937
         },
         {
-          "feature": "clickbait_phrase_count",
-          "raw_value": 0.0,
-          "contribution": -19.65035128472483
-        },
-        {
-          "feature": "has_clickbait_phrase",
-          "raw_value": 0.0,
-          "contribution": 10.974370300468307
+          "feature": "char_count",
+          "raw_value": 55.0,
+          "contribution": 6.2641707722869295
         },
         {
           "feature": "stopword_ratio",
           "raw_value": 0.125,
-          "contribution": -6.166016400769522
+          "contribution": -3.1076851103359955
         },
         {
-          "feature": "starts_with_number",
+          "feature": "all_caps_word_count",
           "raw_value": 0.0,
-          "contribution": -5.691912647012892
+          "contribution": 2.850970364285923
         },
         {
-          "feature": "avg_word_length",
-          "raw_value": 6.0,
-          "contribution": 5.6739674356635454
+          "feature": "second_person_count",
+          "raw_value": 0.0,
+          "contribution": -2.116817178534634
+        },
+        {
+          "feature": "word_count",
+          "raw_value": 8.0,
+          "contribution": 1.5996580401435858
         }
       ]
     },
     {
       "headline": "Scientists Discover New Species of Frog in the Amazon",
-      "decision_score": -118.78446990640575,
+      "decision_score": -9.99181178467554,
       "prediction": "not clickbait",
-      "bias": -44.027486943376374,
-      "other_contribution": -10.749661515678568,
+      "bias": -13.548199526519085,
+      "other_contribution": 0.055422108548562665,
       "top_contributions": [
+        {
+          "feature": "char_count",
+          "raw_value": 53.0,
+          "contribution": 7.029985251958726
+        },
         {
           "feature": "title_case_ratio",
           "raw_value": 0.6666666666666666,
-          "contribution": -39.74227573732218
+          "contribution": -5.279103300441562
         },
         {
-          "feature": "clickbait_phrase_count",
+          "feature": "all_caps_word_count",
           "raw_value": 0.0,
-          "contribution": -19.65035128472483
+          "contribution": 2.850970364285923
         },
         {
-          "feature": "has_clickbait_phrase",
-          "raw_value": 0.0,
-          "contribution": 10.974370300468307
+          "feature": "stopword_ratio",
+          "raw_value": 0.3333333333333333,
+          "contribution": 2.3814422585175583
         },
         {
-          "feature": "starts_with_number",
+          "feature": "second_person_count",
           "raw_value": 0.0,
-          "contribution": -5.691912647012892
+          "contribution": -2.116817178534634
         },
         {
-          "feature": "double_quote_count",
+          "feature": "all_caps_ratio",
           "raw_value": 0.0,
-          "contribution": -5.015584697733153
-        },
-        {
-          "feature": "starts_with_auxiliary",
-          "raw_value": 0.0,
-          "contribution": -4.881567381026059
+          "contribution": -1.3655117624910287
         }
       ]
     },
     {
       "headline": "Stocks Fall Sharply as Oil Prices Surge",
-      "decision_score": -55.60391960661106,
+      "decision_score": -9.869099323825637,
       "prediction": "not clickbait",
-      "bias": -44.027486943376374,
-      "other_contribution": -29.259793764342618,
+      "bias": -13.548199526519085,
+      "other_contribution": -0.9582844602170333,
       "top_contributions": [
+        {
+          "feature": "char_count",
+          "raw_value": 39.0,
+          "contribution": 12.390686609661296
+        },
         {
           "feature": "title_case_ratio",
           "raw_value": 0.8571428571428571,
-          "contribution": 33.70806420387207
+          "contribution": -7.881300243779045
         },
         {
-          "feature": "clickbait_phrase_count",
+          "feature": "all_caps_word_count",
           "raw_value": 0.0,
-          "contribution": -19.65035128472483
+          "contribution": 2.850970364285923
         },
         {
-          "feature": "has_clickbait_phrase",
+          "feature": "stopword_ratio",
+          "raw_value": 0.14285714285714285,
+          "contribution": -2.637188478719977
+        },
+        {
+          "feature": "second_person_count",
           "raw_value": 0.0,
-          "contribution": 10.974370300468307
+          "contribution": -2.116817178534634
         },
         {
           "feature": "word_count",
           "raw_value": 7.0,
-          "contribution": -9.43904569376057
-        },
-        {
-          "feature": "char_count",
-          "raw_value": 39.0,
-          "contribution": 7.782236222265847
-        },
-        {
-          "feature": "starts_with_number",
-          "raw_value": 0.0,
-          "contribution": -5.691912647012892
+          "contribution": 2.0310335899969183
         }
       ]
     }

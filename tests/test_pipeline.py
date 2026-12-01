@@ -17,7 +17,7 @@ from sklearn.preprocessing import StandardScaler
 matplotlib.use("Agg")  # headless, file-only rendering
 
 from src import evaluate, interpret
-from src.baselines import TfidfLogisticRegression
+from src.models import make_models
 from src.features import FeatureExtractor
 from src.perceptron import AveragedPerceptron
 
@@ -35,34 +35,15 @@ class TestMetrics:
         assert m["recall"] == pytest.approx(1.0)
         assert m["precision"] == pytest.approx(2 / 3)
         assert m["f1"] == pytest.approx(0.8)
+        assert m["balanced_accuracy"] == pytest.approx(0.75)
+        assert m["macro_f1"] == pytest.approx((2 / 3 + 0.8) / 2)
+        assert m["average_precision"] == pytest.approx(1.0)
         assert m["confusion_matrix"] == {"tn": 1, "fp": 1, "fn": 0, "tp": 2}
         assert 0.0 <= m["roc_auc"] <= 1.0
 
     def test_compute_metrics_without_scores_has_no_auc(self):
         m = evaluate.compute_metrics([0, 1], [0, 1])
         assert "roc_auc" not in m
-
-
-# --------------------------------------------------------------------------- #
-# Cross-validation                                                            #
-# --------------------------------------------------------------------------- #
-class TestCrossValidation:
-    def test_cv_structure_and_quality(self):
-        rng = np.random.default_rng(0)
-        x_pos = rng.normal(2.0, 0.6, size=(60, 2))
-        x_neg = rng.normal(-2.0, 0.6, size=(60, 2))
-        X = np.vstack([x_pos, x_neg])
-        y = np.array([1] * 60 + [0] * 60)
-
-        cv = evaluate.cross_validate_perceptron(
-            X, y,
-            model_factory=lambda: AveragedPerceptron(max_epochs=20, random_state=0),
-            k=3, random_state=0,
-        )
-        for key in ("accuracy", "precision", "recall", "f1", "roc_auc"):
-            assert set(cv[key]) == {"mean", "std"}
-        # Clearly separable -> high mean accuracy.
-        assert cv["accuracy"]["mean"] > 0.9
 
 
 # --------------------------------------------------------------------------- #
@@ -164,11 +145,11 @@ class TestBaseline:
             "scientists discover new species of frog",
         ]
         y = np.array([1, 1, 1, 0, 0, 0])
-        model = TfidfLogisticRegression(max_features=200).fit(corpus, y)
+        model = make_models()["word_char_logreg"].fit(corpus, y)
         preds = model.predict(corpus)
         assert preds.shape == (6,)
         assert set(np.unique(preds)).issubset({0, 1})
-        assert model.n_features > 0
+        assert model["classifier"].n_features_in_ > 0
         assert model.decision_function(corpus).shape == (6,)
 
 

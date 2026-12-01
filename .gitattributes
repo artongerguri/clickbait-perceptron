@@ -1,0 +1,2 @@
+# Keep the documented hashes of the prepared dataset stable on Windows.
+data/webis17_*.csv text eol=lf
