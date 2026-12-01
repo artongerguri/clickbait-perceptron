@@ -255,10 +255,6 @@ evaluation, casing interventions, and saved-pipeline predictions. The
 - Fixed lexicons and an ASCII-oriented engineered tokenizer have limited coverage.
 - Repeated model development on this corpus makes independent evaluation necessary.
 
-The old Stop Clickbait corpus's 97.50% accuracy relied heavily on capitalization.
-It is not directly comparable to this task and protocol.
-`data/clickbait_data.csv` remains only as historical reference.
-
 ## References
 
 1. Potthast et al. (2018). [Crowdsourcing a Large Corpus of Clickbait on Twitter](https://aclanthology.org/C18-1127/).

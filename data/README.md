@@ -91,7 +91,3 @@ partition has 390 repeated nonempty text rows and 45 groups with differing
 labels. Identical text can accompany different images, so these are text-level
 duplicates rather than necessarily identical complete posts. The conservative
 cleanup rule is independent of those labels; the complete test set is retained.
-
-`clickbait_data.csv` is the previous Stop Clickbait headline corpus, retained
-for historical reference. It is not loaded by the default pipeline; the earlier
-97.50% headline result does not describe the Webis benchmark.

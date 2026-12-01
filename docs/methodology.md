@@ -89,10 +89,8 @@ not probabilities. See [src/perceptron.py](../src/perceptron.py) and
 
 ## What we tried and why we retained the selected model
 
-The earlier Stop Clickbait corpus gave 97.50% accuracy on a 6,400-headline test
-set, but only 50.17% after sentence casing. That prompted a switch to an
-established annotated corpus with an official split and explicit robustness
-checks. The old accuracy is historical motivation, not a comparable Webis result.
+We use Webis-Clickbait-17 because it has human annotations, a documented
+collection method, and official training and test files.
 Kaggle and UCI were recommended sources in the course brief; using the original
 Webis release preserves its provenance and published benchmark connection.
 

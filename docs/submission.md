@@ -37,8 +37,7 @@ understanding at the defence.
 2. Run `python -m pytest -q`. If code or experiment settings change, rerun
    `python main.py` and update every affected result and document together.
 3. Include the source, `requirements.txt`, `tests/`, conversion script, the two
-   Webis CSVs with `data/README.md`, results, and paper. The old Stop Clickbait
-   CSV is historical; the Webis files are the inputs required for this run.
+   Webis CSVs with `data/README.md`, results, and paper.
 4. Attach the [GitHub repository](https://github.com/artongerguri/clickbait-perceptron)
    and upload the requested files to the correct GClassroom phase. A GitHub
    link alone does not replace the brief's source/result/dataset attachments.

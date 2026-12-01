@@ -36,7 +36,7 @@ The build runs in a temporary directory and replaces the canonical PDF only
 after compilation succeeds. Tectonic downloads required TeX packages/fonts on
 first use and caches them. This revision used Tectonic 0.17.0 and IEEEtran 1.8b;
 the compiler is not checked into the repository. A standard LaTeX installation
-with IEEEtran, amsmath, graphicx, booktabs, cite and hyperref can also compile
+with IEEEtran, graphicx, booktabs, cite and hyperref can also compile
 `paper.tex` from `docs/` using two `pdflatex` passes, after which the output must
 be copied to the canonical filename above.
 
