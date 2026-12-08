@@ -1,207 +1,186 @@
 # Methods and experimental decisions
 
-This guide explains the implemented NLP pipeline and the choices behind the
-reported results. The [README](../README.md) contains the main score tables;
-[data/README.md](../data/README.md) specifies the dataset and cleanup policy.
+The executable code, checked-in JSON and generated paper tables describe the same fresh revision.
+The experiments remain exploratory: official test results were inspected during earlier development.
+Re-execution and fully nested automatic selection cannot undo possible historical human adaptation.
 
-## Task and representations
+## Task and fixed pipelines
 
-The input is an English social-media news teaser. The output is its supplied
-binary clickbait class. The perceptron receives numeric features rather than
-raw strings, so feature extraction is part of the classifier pipeline.
-Manually defined features do not mean manually assigned predictions: training
-learns their weights and intercept from labeled examples.
+Inputs are English social-media news teasers, using Webis `postText`, and targets are supplied binary
+`truthClass` labels. Only text enters the models. The assigned headline title does not imply that
+linked article titles or bodies are used. Detecting clickbait presentation does not assess factual truth.
 
-There are **three trained pipelines**, plus a majority-class reference that
-always predicts non-clickbait. The first two share one custom NumPy averaged
-perceptron implementation. The third uses scikit-learn logistic regression.
+`main.py` evaluates three previously specified fixed recipes, plus a majority-class baseline:
 
-| Pipeline | Representation | Learning and decision rule |
+| Pipeline | Representation | Fitting and decision |
 |---|---|---|
-| Reference perceptron | 32 standardized linguistic features | Averaged perceptron; score > 0 |
-| Optimized perceptron | The same 32 features, `log1p`, standardization | Averaged perceptron; raw score >= training-selected cutoff |
-| Text baseline | Word 1–2 gram and character 3–5 gram TF-IDF | Class-balanced logistic regression |
+| Reference | 32 standardized custom cues | Ordinary averaged perceptron, score > 0 |
+| Log-scaled | 32 cues, log1p, standardization | Ordinary averaged perceptron, training-calibrated cutoff |
+| Text comparator | Word 1?2 + character 3?5 TF-IDF | Balanced logistic regression, C=1 |
 
-The model type and representation are separate choices. A perceptron can use
-TF-IDF, and logistic regression can use engineered features. We tried sparse
-TF-IDF perceptrons during development; their results did not justify replacing
-the compact engineered representation in the final perceptron.
+These compare complete pipelines. The feature extractor, classifier, weighting, decision rule and
+number of fitting posts differ. The matched representation study below addresses that confounding.
+The fresh configuration search does not retroactively change these fixed reference recipes.
 
-## Tokenization, linguistic cues, and n-grams
+## Preprocessing and exact representations
 
-For engineered features, `src/preprocessing.py` applies Unicode NFKC, normalizes
-configured apostrophe variants, and collapses whitespace. Its word regex is
-`[A-Za-z0-9]+(?:['\-][A-Za-z0-9]+)*`: letters/digits form tokens, with internal
-apostrophes and hyphens retained. For example, `You won't believe these tricks!`
-becomes `You`, `won't`, `believe`, `these`, `tricks`. A lowercase copy supports
-lexical matching; the case-preserving tokens support capitalization features.
-The ASCII-oriented regex has limited coverage of accented and non-English words.
+Custom features apply Unicode NFKC, normalize configured apostrophe variants, and collapse whitespace.
+Tokens use `[A-Za-z0-9]+(?:['\-][A-Za-z0-9]+)*`, retaining internal apostrophes and hyphens. Case-preserving
+tokens supply capitalization cues; lowercase copies supply lexical matching. Punctuation is counted
+from the cleaned string. This ASCII-oriented tokenizer has limited coverage of accented and other
+non-English words. Emoji remain in the string without an explicit semantic emoji feature.
 
-The 32 derived features cover numeric/listicle cues, first/second-person
-pronouns, demonstratives and forward references, a curated phrase lexicon,
-question structure, superlatives and intensifiers, punctuation, length,
-capitalization, slang, affect words, and a stopword ratio. Features include
-counts, ratios and binary indicators. Empty text maps to an all-zero feature
-vector before scaling. The exact names and definitions are in
-[src/features.py](../src/features.py).
+The 32 named cues cover numbers/listicles, pronouns, forward references, phrase rules, questions,
+superlatives/intensifiers, punctuation, length, capitalization, slang, affect words and stopword ratio.
+Counts, booleans and ratios are defined in [features.py](../src/features.py). Empty text maps to zeros
+before scaling. A phrase count counts distinct matching lexicon entries, not repeated occurrences;
+overlapping entries can each contribute. Feature values are cues, never manually assigned predictions.
 
-A final `?` is one cue among 32; it does not determine the label by itself.
-Curated expressions such as `you need to` capture selected multiword patterns.
-The text baseline additionally learns a vocabulary of word unigrams/bigrams
-and character 3–5 grams within word boundaries (`char_wb`). For `you need these
-tricks`, the word bigrams are `you need`, `need these`, and `these tricks`.
-Its tokenizer is the vectorizer's default tokenizer, not the engineered regex;
-for example, contractions can be split differently.
+The TF-IDF factory is shared by final models and research. Word unigrams/bigrams and character
+`char_wb` 3?5 grams each lowercase, strip Unicode accents, use sublinear term frequency and retain up
+to 20,000 terms. Each branch uses default smooth IDF and its own L2 normalization, followed by
+concatenation. Vocabulary and IDF fit only the relevant fitting subset. The word-only representation
+uses the word branch alone. The vectorizer tokenizer is independent of the custom tokenizer.
 
-Each TF-IDF branch lowercases, normalizes accents, uses sublinear term frequency
-(`1 + log(tf)` for positive counts), and retains at most 20,000 terms. Each
-branch receives its own L2 normalization before concatenation. Vocabulary and
-IDF statistics are learned only from the relevant fitting data. The fitted
-baseline has 40,000 terms in total and uses `C=1`, `liblinear`, balanced class
-weights, seed 42, and at most 1,000 optimization iterations.
+The interaction representation expands raw custom values with `PolynomialFeatures(degree=2,
+interaction_only=True, include_bias=False)`, then standardizes the resulting 528 columns. Log custom
+representations apply `log1p` before standardization. For binary cues the log transform is a constant
+rescaling canceled by standardization, apart from rounding. It changes the spacing of larger counts.
 
-## Perceptron learning and averaging
+The phrase ablation removes both `clickbait_phrase_count` and `has_clickbait_phrase` before log1p and
+scaling; all 30 other columns remain exactly unchanged. The hybrid concatenates the two TF-IDF branches
+and 32 log-standardized custom columns, with no additional branch normalization or weight tuning.
+Relative branch scaling is therefore part of the evaluated hybrid recipe.
 
-Encode the binary class as `y` in {-1,+1}. For a transformed feature vector `x`,
-the score is `w·x + b`. Start `w`, `b`, and the averaging caches at zero. With
-learning rate 1, update when `y*(w·x+b) <= 0`:
+## Manual feature provenance
+
+All hand-defined word lists are manual hypotheses. Git first records the phrase list in commit
+`eedc7ecbb0ff1355afbadebd7e5886deecaa80c1`, dated 4 November 2026. The Webis migration is recorded
+in `c012db7269b9c25659425a422f3721c9bf67210a`, dated 1 December 2026. Commit timing provides
+history, not proof of when or from what material the list was conceived.
+
+No external source or contemporaneous construction procedure is documented, so original provenance
+and independence from historical evaluation feedback are unknown. We do not invent a citation or
+claim that the list was independently designed. `results/feature_provenance.json` publishes the exact
+public lexicons and a canonical JSON SHA-256 fingerprint. The artifact is frozen for the recorded runs;
+the fingerprint identifies its content rather than establishing its independence.
+
+Removing the two phrase columns measures sensitivity to those rules. It cannot prove the remaining
+30 cues were independently designed, establish absence of historical leakage, or restore a pristine test set.
+
+## Perceptron mathematics
+
+Map the two labels to y in {-1,+1}. Initialize w, b and averaging caches u, beta to zero, and c=1.
+With score s=w?x+b, update on y*s <= 0:
 
 ```text
-w = w + y*x
-b = b + y
-u = u + counter*y*x
-beta = beta + counter*y
+delta = learning_rate * sample_weight * y
+w += delta * x
+b += delta
+u += c * delta * x
+beta += c * delta
 ```
 
-The counter starts at 1 and advances after **every** example, including examples
-that do not trigger an update. Prediction uses `w_avg = w - u/counter` and
-`b_avg = b - beta/counter`; this cache convention includes the initial zero
-state. Training shuffles each epoch with NumPy's seed-42 generator and runs up
-to 30 epochs, stopping early if an epoch has no updates. A zero-margin event
-triggers an update even when a chosen tie-breaking prediction happens to match
-the class, so update counts are not simply prediction-error counts.
+Advance c after every example, including non-updates. Return `w_avg = w - u/c` and
+`b_avg = b - beta/c`. This equals the explicit mean of the initial zero parameters and each
+post-example parameter state. Dense matrices and canonical CSR rows use the same rule. Sparse rows
+sum duplicate indices first. Ordinary candidates and the fixed perceptrons use sample weight 1.
+Balanced research candidates use `n_fit / (2 * fitting_class_count)`, estimated only from fitting labels.
+The learning rate is 1. Each epoch shuffles using NumPy's seed-42 generator in canonical runs.
 
-The reference predicts clickbait only for a strictly positive score. The
-optimized wrapper predicts clickbait for `raw_score >= cutoff`, returning
-`raw_score - cutoff` as its public decision score. These are unbounded margins,
-not probabilities. See [src/perceptron.py](../src/perceptron.py) and
-[src/threshold.py](../src/threshold.py).
+Stop at the epoch budget or after an epoch with no updates. The latter establishes separation by
+running parameters, not necessarily by their finite average. Perceptron convergence requires linear
+separability, which is not assumed for clickbait. Zero-margin examples trigger updates even when a
+prediction's tie-breaker agrees with the label; plots therefore report updates, not mistakes.
 
-## What we tried and why we retained the selected model
+The fixed reference predicts positive at score > 0. Calibrated research and log-scaled pipelines use
+raw score >= cutoff and expose raw score minus cutoff. Scores are unbounded margins, not probabilities.
+A cutoff changes the decision intercept while preserving the perceptron weight-learning algorithm.
 
-We use Webis-Clickbait-17 because it has human annotations, a documented
-collection method, and official training and test files.
-Kaggle and UCI were recommended sources in the course brief; using the original
-Webis release preserves its provenance and published benchmark connection.
+## Data boundaries
 
-An initial training-only feasibility pilot compared light cleaning, lowercasing,
-emoji removal, mention removal, and cutoff selection. It did not establish a
-clear benefit from deleting emoji or lowercasing every engineered input. Its
-split and prototypes differ from the later screen, so its scores should not be
-mixed into a controlled final ablation. We did not conduct a full stemming,
-lemmatization, or stopword-removal study. We retained pronouns and function
-words because they supply features; keeping them is a design choice rather
-than proof that removing them is always harmful.
+The official training release has 19,538 posts. Fixed text-only cleanup removes 54 empty posts,
+737 rows matching nonempty normalized test text, and 288 other repeated training texts, keeping the
+first occurrence. This leaves 18,459 posts, 4,282 positive. The policy uses test inputs and changes
+the published training benchmark; it never uses held-out labels. All 18,979 test rows remain, including
+66 empty texts. Exact normalized duplicates cannot cross training folds after this cleanup. Near-duplicate
+stories, publisher overlap and image-dependent label conflicts remain possible. See [data](../data/README.md).
 
-The later [20-candidate screen](../results/optimization_search.json) used one
-fixed stratified 60/20/20 split of the cleaned training set: 11,075 examples for
-fitting, 3,692 for cutoff calibration, and 3,692 for development comparison.
-It combined five representations, ordinary or class-balanced updates, and
-10 or 30 epochs. Each representation's learned transformations used only the
-fitting subset; its cutoff used only calibration labels.
+The fixed log-scaled pipeline splits cleaned training 80/20, stratified with seed 42. Only 14,767 posts
+fit the scaler and weights; 3,692 choose the F1 cutoff. The reference and logistic comparator fit all
+18,459. Cutoff candidates are distinct calibration scores plus zero. F1 ties within 1e-12 prefer the
+cutoff nearest zero, then the larger cutoff. Scaler and weights remain frozen afterwards. An all-negative
+cutoff is unnecessary for this objective because, with both classes present, all-positive F1 exceeds zero.
 
-| Choice | Evidence and decision |
-|---|---|
-| Raw 32 cues | Best development F1 0.6040; retained as the reference representation. |
-| `log1p` on 32 cues | Best development F1 0.6142; compresses large counts/lengths while retaining the small feature set. Applied to every nonnegative cue, including binary ones, before scaling. |
-| Word TF-IDF perceptron | Best development F1 0.5791; omitted from the final runtime. |
-| Word + character TF-IDF perceptron | Best development F1 0.5912; omitted from the final runtime. The logistic-regression comparator uses this representation successfully. |
-| Pairwise feature products | 528 total features; best development F1 0.6062, adding complexity without improving on log-scaled cues. |
-| Balanced updates | The best log-scaled candidate used balanced updates and 10 epochs, F1 0.6142. Ordinary updates and 30 epochs reached 0.6130 with higher accuracy, so we preferred the simpler learner for a 0.0012 F1 difference. |
-| Separate cutoff | Retained to align the decision rule with minority-class F1. On the same frozen final optimized fit, test F1 is 0.6209 at zero and 0.6299 at the selected cutoff. |
+## Fresh executable search
 
-The recorded selection admitted candidates within 0.005 F1 of the best; we do
-not claim this tolerance was registered before seeing development results.
-The log transform and cutoff change together distinguish the final optimized
-pipeline from the reference, so their full difference is not a one-factor
-ablation. The same-fit zero-cutoff comparison isolates only the cutoff effect.
+Run `python scripts/run_research.py`. The previous prototype JSON had no complete executable procedure;
+its scores are superseded. The new code explicitly defines a fresh experiment over the documented
+candidate space and does not claim to reconstruct undocumented prototypes or their split construction.
 
-For a binary cue, `log1p` merely rescales 0/1 to 0/ln(2), and the subsequent
-standardization cancels that constant factor apart from floating-point rounding.
-The transform changes the relative spacing of larger counts and lengths.
+For the full cleaned training population, first reserve 20% as development using `train_test_split`
+with stratification and seed 42, then reserve 25% of the remaining rows as calibration with the same
+seed and stratification. Counts are 11,075 fitting, 3,692 calibration and 3,692 development. Every
+configuration shares these indices. Index hashes, class counts, package versions, data/source hashes,
+thresholds, complete metrics and every candidate are retained in `results/optimization_search.json`.
 
-Aggressive text deletion was not needed. Emoji remain in the cleaned string,
-but are not word tokens in the engineered tokenizer. Preserving them is not
-equivalent to providing an explicit semantic emoji feature. The TF-IDF baseline
-performs its own lowercasing inside its vectorizers; it does not call the
-engineered cleaning function.
+The 20 candidates combine five representations (raw custom, log custom, word TF-IDF, word+character
+TF-IDF, interaction expansion), ordinary/balanced updates, and 10/30 epochs. Each learned transform
+and update-weight calculation sees fitting data only. Calibration labels choose that frozen model's
+cutoff. Development F1 alone selects the candidate. Ties within 1e-12 prefer ordinary updates, fewer
+columns, fewer epochs, then representation name. The rule was fixed for this executable revision
+before its fresh run, not historically preregistered. The old 0.005 post-hoc tolerance is not used.
 
-## Fitting, validation, and limits on inference
+## Matched study and fully nested validation
 
-Training cleanup uses normalized input text to remove empty, overlapping, and
-repeated training examples. Test input text informs overlap removal; test
-labels do not. All 18,979 test rows remain. The data guide records exact counts
-and the differences from the original challenge protocol.
+`results/representation_study.json` compares custom, log custom, log custom without both phrase columns,
+word+character TF-IDF, and hybrid features. All use the same 60/20/20 indices, ordinary averaged
+perceptron, 30 epochs, and a cutoff independently calibrated for each fitted representation. This
+isolates the stated representation pipelines and measures phrase sensitivity on one development split.
+It is descriptive; those extra candidates are not part of nested automatic selection.
 
-The final optimized model makes a stratified 80/20 split of the 18,459 cleaned
-training posts. Only 14,767 fit the scaler and weights; 3,692 select cutoff
-**-3.821242334632151** by maximizing clickbait F1. Candidate thresholds include
-distinct calibration margins and zero. Equal F1 values within `1e-12` prefer
-the cutoff closest to zero, then the larger cutoff. Scaler and weights remain
-frozen afterwards: refitting would change the margin scale. The reference and
-logistic regression fit all 18,459 training posts.
+`results/nested_validation.json` evaluates the complete 20-candidate automatic procedure. Five outer
+stratified seed-42 folds each repeat the full search inside their own training portion. The selected
+configuration is then refitted and calibrated on an 80/20 split of that outer-training portion and
+is evaluated once on outer-validation posts. Learned vocabulary, scaling, class weights, configuration
+and cutoff never use outer-validation posts. Each fold retains every inner candidate and selected recipe.
 
-Five paired stratified outer folds provide descriptive training-population
-validation. A fresh pipeline fits in every fold, with the optimized model's
-inner 80/20 split confined to that fold's training portion. Cutoff selection
-is nested; the earlier 20-candidate configuration search is not repeated inside
-the outer folds. These folds reuse the population used for development, and
-their standard deviations are not confidence intervals or significance tests.
+`metrics.json` also reports five-fold CV of the three fixed recipes. That evaluates a different procedure;
+only its log-scaled recipe's cutoff selection is nested. It must not be described as selection-aware CV.
+Fold SDs describe variation rather than confidence intervals. No statistical significance is asserted.
+The full training population and official test results were inspected historically. Correct current
+fitting boundaries, nested automatic selection and ablation do not remove possible human adaptation.
+All reported scores remain exploratory. Independent confirmation requires fresh data after
+freezing all choices, including feature definitions and candidate space.
 
-The official test set was inspected in earlier development rounds. This
-round's settings and cutoff did not use its labels for selection, but the
-reported test results remain exploratory follow-up. They do not establish
-transfer to a new publisher, current news, or another language.
+## Artifacts, verification and paper generation
 
-Clickbait F1 is the main metric because only 23.79% of test posts are positive.
-Always predicting non-clickbait already gives 76.21% accuracy and zero clickbait
-F1. We also report precision, recall, macro-F1, ROC-AUC, average precision and
-confusion counts. Casing interventions keep all models and thresholds frozen.
-The baseline's identical predictions follow from its lowercase representation
-under these interventions; they do not establish general robustness.
+Run the default research runner, then `python main.py`, `python scripts/verify_results.py`,
+`python scripts/update_report.py`, and the paper builder. The verifier runs the whole test suite,
+checks saved-model metrics and all source/data fingerprints, and requires an in-memory removal of
+averaging to fail its numerical tests. Tests include hand-calculated weights and bias, explicit
+snapshot averaging, non-update steps, weighted sparse inputs, phrase ablation, and selection/calibration
+boundaries. The fresh verification JSON records the actual passing test count.
 
-## Code organization, tests, and artifacts
+Source hashes cover `main.py`, `src/*.py` and `scripts/*.py`, with normalized LF bytes and relative
+paths. All research JSON and main metrics must share the same fingerprint before public tables are
+generated. This avoids a Windows checkout's line-ending conversion masquerading as a code change.
+Runtime package versions are recorded; rerun after changes instead of assuming identical floating-point output.
 
-| Location | Responsibility |
-|---|---|
-| `src/data_loader.py`, `scripts/prepare_webis.py` | CSV loading, fixed cleanup, archive conversion |
-| `src/preprocessing.py`, `src/features.py` | Normalization, tokenization, 32 linguistic cues |
-| `src/perceptron.py`, `src/threshold.py` | Custom learner, averaging, separate cutoff selection |
-| `src/models.py` | The three raw-text pipelines |
-| `src/evaluate.py`, `src/experiments.py` | Metrics, paired folds, frozen casing checks |
-| `src/interpret.py` | Reference-model weights, stability and illustrative explanations |
-| `main.py` | Run orchestration and artifact export |
-| `tests/` | 207 automated checks at the documented revision |
+`docs/generated_results.tex` and the README are generated from verified JSON. The paper uses its
+numeric macros and table definitions. Handwritten prose explains the experiment; numerical values
+are not copied from an obsolete prototype record. The build guide requires visual inspection of the compiled PDF.
 
-Tests cover small known learning problems, the averaging cache convention,
-input validation, empty text, token/phrase boundaries, duplicate cleanup,
-disjoint fitting/calibration data, scaler fitting boundaries, threshold ties,
-metrics, casing behavior, end-to-end execution and serialized predictions.
-Run `python -m pytest -q`; the tests use small fixtures rather than requiring
-the complete development search.
+The saved model is the fixed log-scaled pipeline, including preprocessing and cutoff. Weight, stability,
+training-progress and example explanation artifacts describe the separate full-training reference.
+Coefficients and contribution decompositions are conditional descriptions, not causal effects. Fit
+times are single-run wall times, include extraction and inner calibration where applicable, and exclude
+outer validation and research. The 32-column dense training matrix occupies about 4.51 MiB, not total memory.
 
-Simplification consolidated shared loops and feature extraction, removed
-discarded search prototypes and unused helpers, and retained validation at
-public interfaces. Before/after checks found identical complete feature
-matrices and final decision scores. This reduces maintenance work without
-claiming a new predictive improvement. The archived search contains candidate
-scores and settings; `main.py` reproduces the three final models, not that
-discarded search implementation.
+Use the saved raw-text pipeline directly:
 
-`results/perceptron.joblib` stores the **optimized** raw-text pipeline. Weight,
-stability, convergence, and per-post explanation artifacts describe the
-separate full-training **reference** fit. Their coefficients describe
-conditional score contributions among correlated cues, not causal effects.
-`metrics.json` records data/source hashes and package versions. After a
-dependency update, rerun the tests and experiments before expecting identical
-numeric output; the recorded versions document the reported environment.
+```python
+import joblib
+model = joblib.load("results/perceptron.joblib")
+model.predict(["You won't believe these amazing tricks!"])
+```

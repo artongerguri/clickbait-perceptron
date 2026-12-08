@@ -40,21 +40,15 @@
   <main>
     <div class="summary">
       <h2>Paper overview</h2>
-      <p>This project detects clickbait in short news posts from Webis-Clickbait-17.
-        We use the post text (<code>postText</code>), which may differ from the
-        linked article's headline. Our averaged perceptron uses 32 text features.
-        We compare several settings using training data, then choose log scaling
-        and a decision cutoff fitted on a separate part of that data. On all
-        18,979 official test posts, the final model gets
-        <strong>0.6299 clickbait F1 and 82.24% accuracy</strong>.
-        The reference perceptron gets 0.6125 F1. A logistic-regression model
-        using word and character TF-IDF gets 0.6643 F1.</p>
-      <p>The paper explains the dataset, tokenization and n-grams, how the
-        perceptron learns, and why we chose these settings. It also discusses
-        the results, changes in capitalization, published scores, running time
-        and limitations. We had already looked at the official test results
-        during earlier development, so these results are exploratory.
-        The methods guide gives the full technical details.</p>
+      <p>This project implements an averaged perceptron for English news teasers from
+        Webis-Clickbait-17. Three fixed pipelines provide reference comparisons. A separate
+        executable experiment compares 20 perceptron configurations, custom features,
+        TF-IDF and their combination, and an ablation of both phrase-derived features.
+        Fully nested validation repeats configuration selection inside each outer fold.</p>
+      <p>The embedded PDF contains the current verified numbers. Its tables and numeric
+        macros are generated from fresh executable results. Earlier test-set inspection
+        and undocumented manual-lexicon provenance remain explicit limitations; these
+        evaluations are exploratory and need confirmation on fresh independent data.</p>
       <p>The PDF below uses the IEEEtran template. Open or download it for
         printing or submission.</p>
     </div>

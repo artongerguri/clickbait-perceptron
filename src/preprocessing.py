@@ -4,9 +4,9 @@ Design note
 -----------
 Keep original casing, punctuation, and emoji so each representation can decide
 which cues to use. Lexical matching uses a separate lowercase view; TF-IDF
-lowercases inside its vectorizers. Training-only feasibility experiments found
-no clear benefit from stripping emoji or lowercasing every engineered input.
-Capitalization ablations explicitly measure the remaining style sensitivity.
+lowercases inside its vectorizers. This preserves inputs required by the named
+cues; no reproducible general superiority claim for this cleaning policy is
+made. Frozen capitalization checks measure the remaining style sensitivity.
 """
 
 from __future__ import annotations

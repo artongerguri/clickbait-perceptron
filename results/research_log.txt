@@ -1,0 +1,46 @@
+Search engineered: best development F1 0.5854
+Search log_engineered: best development F1 0.5880
+Search word: best development F1 0.5510
+Search word_char: best development F1 0.5711
+Search interactions: best development F1 0.5911
+Matched engineered: development F1 0.5804
+Matched log_engineered: development F1 0.5869
+Matched log_without_phrases: development F1 0.5785
+Matched word_char: development F1 0.5492
+Matched hybrid: development F1 0.6174
+Nested fold 1/5: repeating the complete configuration search
+Search engineered: best development F1 0.5785
+Search log_engineered: best development F1 0.5788
+Search word: best development F1 0.5503
+Search word_char: best development F1 0.5662
+Search interactions: best development F1 0.5771
+Nested fold 1: outer F1 0.5976
+Nested fold 2/5: repeating the complete configuration search
+Search engineered: best development F1 0.5886
+Search log_engineered: best development F1 0.6103
+Search word: best development F1 0.5658
+Search word_char: best development F1 0.5812
+Search interactions: best development F1 0.6044
+Nested fold 2: outer F1 0.5986
+Nested fold 3/5: repeating the complete configuration search
+Search engineered: best development F1 0.5780
+Search log_engineered: best development F1 0.6001
+Search word: best development F1 0.5523
+Search word_char: best development F1 0.5731
+Search interactions: best development F1 0.5855
+Nested fold 3: outer F1 0.6072
+Nested fold 4/5: repeating the complete configuration search
+Search engineered: best development F1 0.5841
+Search log_engineered: best development F1 0.5937
+Search word: best development F1 0.5656
+Search word_char: best development F1 0.5868
+Search interactions: best development F1 0.5924
+Nested fold 4: outer F1 0.5966
+Nested fold 5/5: repeating the complete configuration search
+Search engineered: best development F1 0.6099
+Search log_engineered: best development F1 0.6215
+Search word: best development F1 0.5487
+Search word_char: best development F1 0.5665
+Search interactions: best development F1 0.5897
+Nested fold 5: outer F1 0.5814
+Fresh research records written to C:\Users\jonkl\source\repos\clickbait-perceptron\results

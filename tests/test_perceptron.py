@@ -263,5 +263,99 @@ class TestPredictionValidation:
             model.score(np.empty((0, 1)), [])
 
 
+def _explicit_state_average(X, y, epochs, rate=1.0, sample_weight=None):
+    """Independent oracle: store states instead of using weighted caches."""
+    X, y = np.asarray(X, dtype=float), np.asarray(y)
+    signed = np.where(y == np.unique(y)[1], 1.0, -1.0)
+    weights = np.ones(len(y)) if sample_weight is None else np.asarray(sample_weight)
+    w, b = np.zeros(X.shape[1]), 0.0
+    states, biases, counts = [w.copy()], [b], []
+    for _ in range(epochs):
+        updates = 0
+        for i in range(len(y)):
+            if signed[i] * (w @ X[i] + b) <= 0:
+                delta = rate * signed[i] * weights[i]
+                w = w + delta * X[i]
+                b = b + delta
+                updates += 1
+            states.append(w.copy())
+            biases.append(b)
+        counts.append(updates)
+        if not updates:
+            break
+    return np.mean(states, axis=0), np.mean(biases), w, b, counts
+
+
+class TestAveragingArithmetic:
+    @pytest.mark.parametrize("epochs,expected_w,expected_b,updates", [
+        (1, 1.0, -1 / 3, [2]), (2, 1.4, -0.2, [2, 0]),
+    ])
+    def test_hand_calculated_states_include_initial_and_non_updates(
+            self, epochs, expected_w, expected_b, updates):
+        model = AveragedPerceptron(max_epochs=epochs, shuffle=False).fit([[-1.], [1.]], [0, 1])
+        # First pass: (0,0), (1,-1), (2,0). Second pass adds (2,0) twice.
+        np.testing.assert_allclose(model.w_, [expected_w], rtol=0, atol=1e-12)
+        assert model.b_ == pytest.approx(expected_b)
+        np.testing.assert_array_equal(model.w_last_, [2.])
+        assert model.b_last_ == 0
+        assert model.history_["epoch_updates"] == updates
+
+    @pytest.mark.parametrize("seed", range(5))
+    @pytest.mark.parametrize("rate", [0.25, 1.0])
+    def test_matches_explicit_snapshot_oracle(self, seed, rate):
+        X = np.random.default_rng(seed).normal(size=(12, 3)) + [0.7, -0.2, 0.4]
+        y = np.array(["first", "second"] * 6)
+        expected_w, expected_b, raw_w, raw_b, counts = _explicit_state_average(X, y, 5, rate)
+        model = AveragedPerceptron(max_epochs=5, learning_rate=rate, shuffle=False).fit(X, y)
+        np.testing.assert_allclose(model.w_, expected_w, rtol=0, atol=1e-12)
+        assert model.b_ == pytest.approx(expected_b, abs=1e-12)
+        np.testing.assert_allclose(model.w_last_, raw_w, rtol=0, atol=1e-12)
+        assert model.b_last_ == pytest.approx(raw_b)
+        assert model.history_["epoch_updates"] == counts
+
+    def test_nonaveraged_returns_last_iterate(self):
+        model = AveragedPerceptron(max_epochs=1, shuffle=False, averaged=False).fit([[-1.], [1.]], [0, 1])
+        np.testing.assert_array_equal(model.w_, [2.])
+        assert model.b_ == 0
+
+
+class TestSparseAndWeightedAveraging:
+    @pytest.mark.parametrize("representation", ["dense", "csr", "duplicate_csr"])
+    @pytest.mark.parametrize("weighted", [False, True])
+    def test_matches_independent_oracle(self, representation, weighted):
+        from scipy.sparse import csr_matrix
+        X = np.array([[2., -1., 0.], [0., 3., 1.], [-2., 0., 1.],
+                      [1., 1., -1.], [0., -1., 2.], [-1., 2., 0.]])
+        y = np.array([0, 1] * 3)
+        weights = np.array([0.5, 0.25, 2., 1.75, 0.5, 1.25]) if weighted else None
+        if representation == "csr":
+            inputs = csr_matrix(X)
+        elif representation == "duplicate_csr":
+            data, columns, pointers = [], [], [0]
+            for row in X:
+                for column in np.flatnonzero(row)[::-1]:
+                    data.extend([row[column] / 4, 3 * row[column] / 4])
+                    columns.extend([column, column])
+                pointers.append(len(data))
+            inputs = csr_matrix((data, columns, pointers), shape=X.shape)
+            assert not inputs.has_canonical_format
+        else:
+            inputs = X
+        expected_w, expected_b, raw_w, raw_b, counts = _explicit_state_average(X, y, 7, 0.25, weights)
+        model = AveragedPerceptron(max_epochs=7, learning_rate=0.25, shuffle=False).fit(
+            inputs, y, sample_weight=weights)
+        np.testing.assert_allclose(model.w_, expected_w, rtol=0, atol=1e-12)
+        assert model.b_ == pytest.approx(expected_b, abs=1e-12)
+        np.testing.assert_allclose(model.w_last_, raw_w, rtol=0, atol=1e-12)
+        assert model.b_last_ == pytest.approx(raw_b)
+        assert model.history_["epoch_updates"] == counts
+        np.testing.assert_allclose(model.decision_function(inputs), X @ expected_w + expected_b, atol=1e-12)
+
+    @pytest.mark.parametrize("weights", [[0, 1], [-1, 1], [np.nan, 1], [np.inf, 1], [1], [[1], [1]]])
+    def test_invalid_weights(self, weights):
+        with pytest.raises(ValueError, match="sample_weight"):
+            AveragedPerceptron().fit([[-1.], [1.]], [0, 1], sample_weight=weights)
+
+
 if __name__ == "__main__":
     raise SystemExit(pytest.main([__file__, "-v"]))

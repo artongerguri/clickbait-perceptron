@@ -94,7 +94,10 @@ STOPWORDS = {
     "if", "when", "while", "all", "some", "no", "not",
 }
 
-# Curated clickbait triggers, matched at word boundaries after lowercasing.
+# Fixed manual hypotheses, with undocumented original construction/source.
+# See results/feature_provenance.json and docs/methodology.md. A frozen list
+# identifies the evaluated rules; it cannot establish historical independence.
+# Matched at word boundaries after lowercasing.
 # Each distinct trigger contributes at most once, even if it appears repeatedly.
 CLICKBAIT_PHRASES = [
     "will make you", "won't believe", "wont believe", "you need to",

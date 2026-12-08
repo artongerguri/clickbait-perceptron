@@ -121,7 +121,7 @@ def roc_points(y_true, y_score) -> tuple[np.ndarray, np.ndarray, float]:
 
 
 def plot_convergence(history: dict, path: str) -> None:
-    """Two-panel convergence plot: training accuracy and mistakes per epoch."""
+    """Training accuracy and weight updates, including zero-margin events."""
     import matplotlib.pyplot as plt
 
     ps.apply_style()
@@ -137,8 +137,8 @@ def plot_convergence(history: dict, path: str) -> None:
     ax2.plot(epochs, history["epoch_updates"], color=ps.ORANGE,
              linewidth=2.0, marker="o", markersize=4)
     ax2.set_xlabel("Epoch")
-    ax2.set_ylabel("Weight updates (mistakes)")
-    ax2.set_title("Convergence — mistakes")
+    ax2.set_ylabel("Weight updates")
+    ax2.set_title("Training updates")
 
     fig.tight_layout()
     ps.save(fig, path)

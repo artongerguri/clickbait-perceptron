@@ -18,7 +18,7 @@ sources to those sites.
 |---|---|
 | Title, institution, faculty, study level, course, professor, academic year and student names | [README](../README.md) |
 | Dataset origin, objects, attributes, size, labels, license and preparation | [Dataset guide](../data/README.md), included compact CSVs, conversion script |
-| Working assigned algorithm and reproducible use | NumPy perceptron in `src/perceptron.py`; `python main.py`; serialized pipeline example in README |
+| Working assigned algorithm and reproducible use | NumPy perceptron in `src/perceptron.py`; fixed pipelines in `main.py`; executable research runner and saved-pipeline example in the methods guide |
 | Choices explained and results discussed | [Methods and decisions](methodology.md), README score tables and paper |
 | Efficiency and resource discussion | README: fit-time scope, 32-feature complexity and matrix storage; `results/metrics.json` |
 | Organized code and verification | Shared pipelines in `src/`; automated `tests/`; README test instructions |
@@ -34,8 +34,11 @@ understanding at the defence.
 
 1. Review the paper, verify the names and course information, and check that its
    figures and numbers agree with the checked-in results.
-2. Run `python -m pytest -q`. If code or experiment settings change, rerun
-   `python main.py` and update every affected result and document together.
+2. If executable code, data or experiment settings change, run
+   `python scripts/run_research.py`, `python main.py`,
+   `python scripts/verify_results.py`, and `python scripts/update_report.py`,
+   then rebuild and inspect the PDF using the build guide. The verification
+   includes the whole test suite. Submit results and prose from the same revision.
 3. Include the source, `requirements.txt`, `tests/`, conversion script, the two
    Webis CSVs with `data/README.md`, results, and paper.
 4. Attach the [GitHub repository](https://github.com/artongerguri/clickbait-perceptron)

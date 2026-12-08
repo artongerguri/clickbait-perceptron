@@ -36,17 +36,39 @@ The build runs in a temporary directory and replaces the canonical PDF only
 after compilation succeeds. Tectonic downloads required TeX packages/fonts on
 first use and caches them. This revision used Tectonic 0.17.0 and IEEEtran 1.8b;
 the compiler is not checked into the repository. A standard LaTeX installation
-with IEEEtran, graphicx, booktabs, cite and hyperref can also compile
+with IEEEtran, graphicx, booktabs, amsmath, cite and hyperref can also compile
 `paper.tex` from `docs/` using two `pdflatex` passes, after which the output must
 be copied to the canonical filename above.
 
 Figures are read directly from `results/figures/`. When experiments change,
-update the paper's tables and prose against `results/metrics.json`,
-`model_comparison.csv`, the `cross_validation` section of `metrics.json`, `capitalization_robustness.csv`
-and `optimization_search.json`. Rebuild and inspect every PDF page for clipped
+regenerate and verify the complete evidence before rebuilding:
+
+```bash
+python scripts/run_research.py
+python main.py
+python scripts/verify_results.py
+python scripts/update_report.py
+python scripts/build_paper.py --tectonic .venv/paper-tools/tectonic.exe
+```
+
+The research runner replaces the historical, non-executable prototype scores
+with a fresh explicit search, matched representation/phrase study, and fully
+nested automatic selection evaluation. It does not reconstruct undocumented
+prototype details. The three pipelines in `main.py` remain fixed comparisons.
+All records include executable/data fingerprints. The verifier checks them,
+runs tests, verifies saved-model metrics and requires averaging removal to fail.
+`update_report.py` generates the README and `generated_results.tex` from the
+verified JSON. The paper imports that file for its numbers and result tables;
+do not maintain a second handwritten copy of those values.
+
+Rebuild and inspect every PDF page for clipped
 text, table overflow, caption placement, missing references and unreadable
 figures. The HTML viewer always opens that same compiled PDF, avoiding a second
 paper text to keep in sync.
+
+The previous official-test inspection and undocumented manual-lexicon origin
+remain explicit limitations. Neither a new run nor fully nested automatic
+selection makes these data an untouched independent evaluation.
 
 ## Reading order
 

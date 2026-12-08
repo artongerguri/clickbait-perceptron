@@ -2,10 +2,12 @@
 \usepackage[T1]{fontenc}
 \usepackage{graphicx}
 \usepackage{booktabs}
+\usepackage{amsmath}
 \usepackage{cite}
 \usepackage[hidelinks]{hyperref}
 \graphicspath{{../results/figures/}}
 \hyphenation{click-bait per-cep-tron}
+\input{generated_results.tex}
 
 \title{Perceptron-Based Text Classification for Detecting Clickbait Headlines}
 \author{\IEEEauthorblockN{Arton G\"erguri and Jon Klinaku}
@@ -23,10 +25,12 @@ We built a clickbait classifier using an averaged perceptron written in NumPy.
 It uses 32 text features, such as word counts, common phrases, punctuation and
 capitalization. We used Webis-Clickbait-17, which contains short news posts
 shared on social media. We compared several ways to prepare the features and
-choose the score needed to predict clickbait. Our selected perceptron reached
-0.6299 F1 and 82.24\% accuracy on the 18,979 official test posts. A second
-model, logistic regression with word and character TF-IDF, reached a higher F1
-of 0.6643. We also checked what happens when capitalization changes. These
+choose the score needed to predict clickbait. The fixed log-scaled perceptron
+reached \TunedFOne{} F1 and \TunedAccuracy\% accuracy on all 18,979 official
+test posts. Logistic regression with word and character TF-IDF reached
+\LogregFOne{} F1. A matched study examines representation effects; fully nested
+validation assesses automatic selection among 20 configurations. We also
+checked what happens when capitalization changes. These
 checks showed that the perceptron still depends partly on writing style. The
 report explains the choices we made and the problems that remain. Since we
 had already looked at the test results during development, the improvements
@@ -47,8 +51,10 @@ we do not check whether the news is factual.
 Our main question was how well a simple perceptron could handle this task.
 We wanted to understand the training process and keep the code small enough
 to explain. We used 32 text features and compared two versions of the
-perceptron. We also trained a TF-IDF logistic-regression model to see how our
-feature choices compared with a common text-classification approach.
+perceptron. A TF-IDF logistic-regression model provides a complete-pipeline
+comparison. A separate matched study holds the perceptron and evaluation
+procedure fixed while changing representation, and nested validation repeats
+automatic configuration selection inside every outer training fold.
 
 The project title refers to headlines. More precisely, we use the short
 news teasers stored as \texttt{postText} in Webis-Clickbait-17. This is the
@@ -135,47 +141,60 @@ others are ratios. Ending with a question mark is one feature. It is not a
 rule that automatically makes a post clickbait: the perceptron learns its
 weight along with the other features.
 
-We kept punctuation, capitalization and emoji in the text. The tokenizer
-does not treat emoji as words, and we have no feature for their meaning.
-A small training-only trial did not show a clear benefit from deleting emoji
-or lowercasing all perceptron inputs. That trial used earlier model versions,
-so it does not settle the question for the final models. We also kept common
-words and pronouns because our features use them. We did not carry out a full
-comparison of stopword removal, stemming or lemmatization.
+We retain punctuation, capitalization, pronouns and function words because
+our features use them. Emoji remain in the string but have no explicit
+semantic feature. No reproducible full stopword-removal, stemming or
+lemmatization comparison is claimed.
+
+The word lists are manual hypotheses. The current Git history first records
+the phrase list on 4 November 2026, before the Webis migration on
+1 December 2026. No external source or contemporaneous construction procedure
+is documented, so its original provenance and independence from prior
+evaluation feedback cannot be established. We publish the exact lexicons and
+a SHA-256 fingerprint, and freeze them for these experiments. A matched
+ablation removes both phrase-count and phrase-presence columns, leaving
+30 features. This measures sensitivity; it cannot establish independence of
+the remaining features.
 
 \subsection{Averaged perceptron}
-The perceptron gives each feature a weight and combines the weighted values
-into a score. It also adds a bias, which shifts the score. Training starts
-with all weights and the bias at zero. When the score points to the wrong
-class, or is exactly zero, the model adjusts the weights and bias toward
-the correct class. The learning rate is 1. When an update is needed, a
-clickbait example adds its feature values to the weights and increases the
-bias by one. A non-clickbait example subtracts them and decreases the bias
-by one.
+For labels $y\in\{-1,+1\}$ and a transformed feature vector $x$, the score
+is $s=w^\top x+b$. Initialize $w,b,u,\beta$ to zero and a counter $c=1$.
+For each example with $ys\leq0$, update
+\begin{align}
+w&\leftarrow w+\eta a_y yx,& b&\leftarrow b+\eta a_y y,\\
+u&\leftarrow u+c\eta a_y yx,& \beta&\leftarrow\beta+c\eta a_y y.
+\end{align}
+Advance $c$ after every example, including those without updates. Prediction
+uses $\bar w=w-u/c$ and $\bar b=b-\beta/c$. These parameters equal the
+arithmetic mean of the initial state and every post-example state~\cite{daume}.
+Ordinary updates use $\eta=1$ and $a_y=1$. Research candidates with balanced
+updates use $a_y=n_{\rm fit}/(2n_{{\rm fit},y})$, computed from fitting labels
+only. The averaging clock still advances once per example.
 
-We shuffle the examples using seed 42 and make up to 30 passes through them.
-One pass is called an epoch. Training stops early if a whole pass needs no
-updates. Instead of keeping only the last weights, the averaged perceptron
-uses their average over training, including the initial zero values. The
-code computes this average without storing every set of weights. The exact
-steps are available in the source code and methods guide.
+The same NumPy learner supports dense matrices and sparse CSR rows. Sparse
+rows are canonicalized before indexed updates. Each epoch shuffles examples
+using seed 42. The fixed pipelines run up to 30 epochs. A zero-update epoch
+stops training and establishes separation by the running parameters, which
+does not guarantee separation by their finite average. The classical
+convergence guarantee requires linearly separable data. Update counts include
+zero-margin events and are not simply classification-error counts.
 
-We compare a reference version with an optimized version. Both standardize
-their features using the fitting data: they subtract each feature's mean and
-divide by its standard deviation. The optimized version first takes the
-logarithm of one plus each feature value, called \texttt{log1p} in the code.
-This reduces large values, such as text length, before standardization. Both
-versions still use the same 32 features and the same perceptron update rule.
+The fixed reference standardizes its 32 features using fitting-data means
+and standard deviations. The fixed log-scaled pipeline first applies
+$\log(1+x)$ to each nonnegative value, then standardizes. These preprocessing
+steps leave the ordinary perceptron learning rule unchanged. A calibrated
+cutoff subsequently changes the decision intercept, not the weight-learning
+algorithm.
 
 \subsection{Choosing the decision cutoff}
 A score needs a cutoff before it becomes a prediction. The reference
-perceptron predicts clickbait when its score is above zero. For the optimized
+perceptron predicts clickbait when its score is above zero. For the log-scaled
 model, we choose the cutoff using training data. We fit its weights and scaler
 on 14,767 posts and use a separate set of 3,692 posts to find the cutoff with
 the best clickbait F1. The split keeps similar class proportions in both sets.
 
 We try the scores found in the second set, along with zero. Ties favor the
-cutoff closest to zero, then the larger one. The selected cutoff is -3.8212;
+cutoff closest to zero, then the larger one. The selected cutoff is \TunedCutoff{};
 scores at or above it predict clickbait. These scores are not probabilities.
 We do not retrain after choosing the cutoff because that could change the
 score scale. The reference perceptron and logistic regression fit on all
@@ -202,122 +221,119 @@ setting of 1, the \texttt{liblinear} solver, seed 42, and up to 1,000 iterations
 report what happens if we always predict non-clickbait. This last reference
 does not learn from text.
 
-\begin{table*}[t]
-\caption{Results on all official test posts; clickbait is the positive class}
-\label{tab:test}
-\centering
-\begin{tabular}{lrrrrr}
-\toprule
-Model & Accuracy (\%) & Macro-F1 & Precision & Recall & Clickbait F1 \\
-\midrule
-Majority class & 76.21 & 0.4325 & 0.0000 & 0.0000 & 0.0000 \\
-Reference perceptron & 83.40 & 0.7535 & 0.6888 & 0.5515 & 0.6125 \\
-Log-scaled, F1-tuned perceptron & 82.24 & 0.7566 & 0.6247 & 0.6352 & 0.6299 \\
-Balanced word + character logistic regression & 81.99 & 0.7706 & 0.5966 & 0.7493 & 0.6643 \\
-\bottomrule
-\end{tabular}
-\end{table*}
+\TestResultsTable
 
 \section{Experiments}
-\subsection{Comparing perceptron settings}
-We tried 20 perceptron settings using only the cleaned training data. They
-combined five feature choices, ordinary or class-balanced updates, and 10 or
-30 epochs. We split the data into 11,075 posts for fitting, 3,692 for cutoff
-selection, and 3,692 for comparing the candidates. These are 60\%, 20\% and
-20\% of the cleaned training data. Each transform learns from the fitting
-set only, and each cutoff is chosen on the second set. Table~\ref{tab:screen}
-shows the best development F1 for each feature choice.
+\subsection{Fresh executable configuration search}
+The historical prototype record lacked the executable search and complete
+implementation details. We supersede its scores with a new, explicit
+experiment in \texttt{scripts/run\_research.py}. This does not claim to
+reconstruct undocumented prototypes. All learned parameters use only cleaned
+training posts.
 
-\begin{table}[t]
-\caption{Best development F1 for each perceptron feature choice}
-\label{tab:screen}
-\centering
-\begin{tabular}{lr}
-\toprule
-Representation & F1 \\
-\midrule
-32 linguistic features & 0.6040 \\
-Log-scaled linguistic features & 0.6142 \\
-Word TF-IDF & 0.5791 \\
-Word + character TF-IDF & 0.5912 \\
-Features + pairwise products (528 total) & 0.6062 \\
-\bottomrule
-\end{tabular}
-\end{table}
+The 20 configurations combine five representations (raw custom features,
+log-scaled custom features, word TF-IDF, word plus character TF-IDF, and custom
+features with pairwise products), two update-weighting rules, and 10 or
+30 epochs. Pairwise products use degree-two interaction-only expansion of the
+raw cues, without an intercept column, followed by standardization; there
+are 528 columns. TF-IDF uses the same vectorizer definitions as the text
+baseline. Sparse representations use the same averaged-perceptron rule.
 
-The highest F1 came from log scaling with balanced updates and 10 epochs.
-We kept ordinary updates and 30 epochs instead. Its development F1 was
-0.6130, only 0.0012 below the best score, and its accuracy was higher. It
-also kept the update code simpler. The search record uses a 0.005 F1 tolerance
-around the best result; we cannot claim this rule was set in advance.
+We first stratify 20\% of cleaned training posts into development, then 25\%
+of the remainder into calibration, with seed 42 for each split. This leaves
+11,075 fitting, 3,692 calibration and 3,692 development posts. Transforms,
+class weights and model parameters use fitting posts only. Calibration picks
+the F1 cutoff; development F1 selects the configuration. Ties within
+$10^{-12}$ prefer ordinary updates, fewer features, fewer epochs, then
+representation name. This rule was fixed for this executable revision before
+its fresh run, rather than historically preregistered.
 
-Using TF-IDF in the perceptron or adding products of feature pairs did not
-give enough benefit in this comparison. We left those versions out of the
-final code. Their scores and settings are still saved in the search record.
+\SearchResultsTable
 
-\subsection{Validation and reporting}
-We also ran five-fold cross-validation. Each model uses the same five splits
-and is trained again for each one. Within each training fold, the optimized
-perceptron makes its own 80/20 split for fitting and cutoff selection. We do
-not repeat the full search for model settings inside the folds. Because these
-checks reuse data involved in model selection, they are not an independent
-confirmation of that selection. The reported standard deviations show how
-much the fold results vary.
+The fresh search selects \SearchWinner{}, with development F1
+\SearchWinnerFOne{}. The three previously specified pipelines remain fixed
+reference comparisons; we do not retroactively reselect them using this new
+search. The old prototype scores and post-hoc 0.005 tolerance are no longer
+used as evidence in this report.
 
-Only 23.79\% of the test posts are clickbait, so accuracy alone is not enough.
-We focus on clickbait F1, which combines precision and recall. Precision asks
-how many posts flagged as clickbait really are clickbait. Recall asks how
-many actual clickbait posts the model finds. We also report accuracy and
-macro-F1, the average F1 of the two classes.
+\subsection{Matched representation and phrase study}
+A separate descriptive study compares raw custom cues, log custom cues,
+log custom cues without either phrase-derived column, word plus character
+TF-IDF, and a hybrid concatenating TF-IDF with log-standardized custom cues.
+Every row uses identical fitting, calibration and development posts, ordinary
+averaged-perceptron updates, 30 epochs, and its own calibration cutoff. The
+hybrid has no additional branch-weight tuning. Learned scaling and vocabulary
+remain confined to fitting data. These additional study candidates are not
+included in the 20-setting selection procedure.
 
-The final settings and cutoffs were chosen without test labels. However, we
-had already looked at the official Webis test results during development.
-A fresh test set is needed to confirm the gains independently.
+\MatchedResultsTable
 
+\subsection{Fixed and fully nested validation}
+Fixed-recipe cross-validation uses five identical stratified outer folds for
+the three reference pipelines. The log-scaled pipeline performs an inner
+80/20 fitting/calibration split within each outer training fold. This checks
+the specified recipes, rather than the full selection procedure.
 
+A separate fully nested evaluation repeats all 20 configurations and their
+three-way selection split inside each outer training fold. The selected
+configuration is then fitted and calibrated with a fresh 80/20 split of that
+outer-training portion and evaluated once on the outer-validation portion.
+Outer-validation posts influence neither preprocessing nor configuration or
+cutoff selection. We retain each fold's candidates, selected settings and
+split fingerprints. This evaluates automatic selection among the documented
+20 candidates, excluding the additional matched-study candidates.
+
+Only 23.79\% of official test posts are positive, so we focus on clickbait F1
+and also report precision, recall, accuracy, macro-F1, ROC-AUC and average
+precision. Fold SD describes variation and is not a confidence interval.
+
+The documented automatic searches and cutoff fitting use training partitions.
+Official test results had already been inspected during earlier development;
+label-derived test feedback may therefore have influenced human design.
+All evaluations remain exploratory, including the fully nested evaluation.
+Nesting the automatic procedure cannot undo historical human adaptation.
+Independent confirmation requires a fresh dataset evaluated after freezing
+the entire procedure.
 
 \section{Results and Discussion}
 \subsection{Classification results}
-The optimized perceptron found more clickbait than the reference model
-(Table~\ref{tab:test}). Its F1 rose from 0.6125 to 0.6299 and recall from
-0.5515 to 0.6352. This came at a cost: precision and accuracy fell. We kept
-this version because finding clickbait was our main goal, even though it
-also produced more false alarms.
+The log-scaled perceptron found more clickbait than the reference model
+(Table~\ref{tab:test}). Its F1 rose from \ReferenceFOne{} to \TunedFOne{} and recall from
+\RefRecall{} to \TunedRecall{}. Precision and accuracy fell as recall rose. These fixed-pipeline results
+show a tradeoff rather than isolating the effect of one design choice.
 
 Logistic regression had the highest F1 and recall. The reference perceptron
 had the highest accuracy among the trained models. Always predicting
-non-clickbait gave 76.21\% accuracy but missed every clickbait post. This is
+non-clickbait gave \MajorityAccuracy\% accuracy but missed every clickbait post. This is
 why we did not use accuracy as the only measure of success.
 
 We also checked the cutoff separately. With the final weights and scaler
 unchanged, moving from zero to the selected cutoff raised test F1 from
-0.6209 to 0.6299. The full comparison with the reference model also changes
+\TunedZeroFOne{} to \TunedFOne{}. The full comparison with the reference model also changes
 the feature transform and the number of fitting examples, so it does not
 measure the cutoff alone.
 
-The optimized model correctly classified 12,741 non-clickbait posts and 2,868
-clickbait posts. It wrongly flagged 1,723 non-clickbait posts and missed 1,647
-clickbait posts. Its ROC-AUC was 0.8333 and average precision was 0.6594.
+The log-scaled model correctly classified \TunedTN{} non-clickbait posts and
+\TunedTP{} clickbait posts. It wrongly flagged \TunedFP{} non-clickbait posts
+and missed \TunedFN{} clickbait posts. Its ROC-AUC was \TunedAUC{} and average
+precision was \TunedAP{}.
 
-\begin{table}[t]
-\caption{Training-only validation: mean $\pm$ fold SD}
-\label{tab:cv}
-\centering
-\begin{tabular}{lrr}
-\toprule
-Model & Accuracy (\%) & Clickbait F1 \\
-\midrule
-Reference perceptron & $82.12\pm0.47$ & $0.5529\pm0.0144$ \\
-Optimized perceptron & $79.90\pm1.51$ & $0.5831\pm0.0092$ \\
-Word + character LogReg & $81.11\pm0.37$ & $0.6317\pm0.0039$ \\
-\bottomrule
-\end{tabular}
-\end{table}
+\ValidationResultsTable
 
-Cross-validation gave the same F1 order: logistic regression first, then the
-optimized perceptron, then the reference (Table~\ref{tab:cv}). The scores were
+Fixed-recipe cross-validation gave the same F1 order: logistic regression first, then the
+log-scaled perceptron, then the reference (Table~\ref{tab:cv}). The scores were
 lower than on the official test set. We cannot assume the higher test scores
 will hold on future posts, and we have not established statistical significance.
+
+Fully nested selection reaches mean outer-validation F1 \NestedFOne{} with
+fold SD \NestedFOneSD{}. This is the performance of the automatic selection
+procedure, not of one globally fixed configuration. In the matched study,
+log custom features score \MatchedFullFOne{}, the phrase ablation
+\NoPhraseFOne{}, TF-IDF \MatchedTfidfFOne{}, and the hybrid \HybridFOne{}
+(Table~\ref{tab:matched}). These descriptive differences measure the stated
+representations and scaling choices on one development split. They do not
+establish statistical superiority, feature provenance, or transfer to a new
+corpus.
 
 \subsection{Capitalization checks}
 We wanted to check whether changing the way a post is written would change
@@ -328,35 +344,22 @@ the first character of each ASCII token. It keeps spacing, punctuation and
 contractions, and does not otherwise normalize Unicode. The labels stay the
 same.
 
-\begin{table}[t]
-\caption{Clickbait F1 after capitalization changes}
-\label{tab:case}
-\centering
-\begin{tabular}{lrrr}
-\toprule
-Model & Original & Sentence & Initials \\
-\midrule
-Reference perceptron & 0.6125 & 0.6169 & 0.4417 \\
-Optimized perceptron & 0.6299 & 0.6177 & 0.5140 \\
-Word + character LogReg & 0.6643 & 0.6643 & 0.6643 \\
-\bottomrule
-\end{tabular}
-\end{table}
+\CaseResultsTable
 
-The optimized perceptron changed little under sentence case, but F1 fell to
-0.5140 when token initials were capitalized (Table~\ref{tab:case} and
+The log-scaled perceptron changed little under sentence case, but F1 fell to
+\CaseInitialFOne{} when token initials were capitalized (Table~\ref{tab:case} and
 Fig.~\ref{fig:case}). This is still a weakness. Logistic regression gave
 identical predictions because its TF-IDF features already lowercase the input.
 That result applies to these edits; it does not tell us how the model would
 handle every other change in wording or a new publisher.
 
-\begin{figure}[t]
+\begin{figure*}[t]
 \centering
-\includegraphics[width=\columnwidth]{capitalization_robustness.png}
+\includegraphics[width=\textwidth]{capitalization_robustness.png}
 \caption{Clickbait F1 after capitalization changes, without retraining.
 The perceptron models remain sensitive to capitalization.}
 \label{fig:case}
-\end{figure}
+\end{figure*}
 
 \subsection{Comparison with published results}\label{sec:published}
 Table~\ref{tab:published} uses the binary scores from Table 7 of Indurthi
@@ -379,7 +382,7 @@ Challenge baseline~\cite{indurthi} & 0.5521 & 83.24 \\
 pineapplefish~\cite{glenski,indurthi} & 0.6313 & 82.75 \\
 zingel~\cite{zhou,indurthi} & 0.6827 & 85.63 \\
 goldfish1~\cite{indurthi} & 0.7408 & 87.64 \\
-Our optimized perceptron & 0.6299 & 82.24 \\
+Our log-scaled perceptron & \TunedFOne & \TunedAccuracy \\
 \bottomrule
 \end{tabular}
 \end{table}
@@ -393,24 +396,31 @@ final scores stayed the same.
 The perceptron uses 32 features. Its full training feature matrix takes about
 4.51 MiB, excluding the rest of the program's memory. The comparison model
 uses 40,000 TF-IDF terms in sparse matrices. In the saved run, fitting took
-4.167 seconds for the reference perceptron, 3.863 for the optimized version,
-and 3.233 for logistic regression. These times include feature extraction and
+\ReferenceSeconds{} seconds for the reference perceptron, \TunedSeconds{} for the log-scaled version,
+and \LogregSeconds{} for logistic regression. These times include feature extraction and
 cutoff selection where needed, but not cross-validation. They are single-run
 measurements and may differ on another computer.
 
-The project has 207 automated tests. They cover training and averaging,
+The verification run passes \TestCount{} automated tests. They cover training and averaging,
 feature extraction, empty and invalid inputs, data cleanup, cutoff selection,
 metrics, capitalization changes, full runs and saved-model predictions.
-They also check that fitting and cutoff-selection data stay separate.
+They also check that fitting and cutoff-selection data stay separate. The
+averaging tests assert hand-calculated weights and bias and compare explicit
+stored-state averages against the cached implementation, including sparse
+and weighted updates. An in-memory mutation that removes averaging must fail.
+Saved-model metrics and executable/data fingerprints are verified before
+paper tables and numeric macros are generated directly from fresh JSON.
 
 The saved model includes all steps from raw text to prediction. The weight
 and training-progress figures describe the separate reference perceptron,
-not the optimized one. Feature weights show contributions to a score, not
+not the log-scaled one. Feature weights show contributions to a score, not
 proof that a writing pattern causes clickbait. The
 repository\footnote{\url{https://github.com/artongerguri/clickbait-perceptron}}
 contains the data, code, tests, settings, results and build instructions.
-Run \texttt{python main.py} for the final experiments and
-\texttt{python -m pytest -q} for the tests.
+Run \texttt{python scripts/run\_research.py}, then \texttt{python main.py},
+\texttt{python scripts/verify\_results.py} and
+\texttt{python scripts/update\_report.py}. The build guide specifies how to
+compile and visually inspect the PDF.
 
 \section{Limitations}
 The dataset contains older English posts, and our tokenizer and word lists
@@ -421,21 +431,25 @@ used when rating a post.
 The compact files do not include publisher IDs, so we could not test on
 publishers kept out of training or fully check whether stories overlap.
 Our cleanup uses test text to remove training overlaps, which changes the
-original benchmark setup. The model search uses one development split, and
-later cross-validation reuses that data. Together with the earlier review
-of test results, these limits mean we need fresh data before making stronger
-claims about the improvement.
+original benchmark setup. The matched study uses one development split;
+the nested evaluation covers only the explicitly specified 20-candidate
+procedure. Manual feature provenance remains uncertain, and historical test
+feedback cannot be removed by rerunning or nesting. These limits require
+fresh data before making stronger claims about generalization.
 
 \section{Conclusion}
-The perceptron gave useful results with a small set of text features. Log
-scaling and a cutoff chosen on separate training data raised F1 from 0.6125
-to 0.6299, while lowering accuracy and precision. TF-IDF logistic regression
-performed better on F1, reaching 0.6643.
+The NumPy implementation is an averaged perceptron with explicit checks of
+its update and averaging arithmetic. The fixed log-scaled and calibrated
+pipeline reaches \TunedFOne{} test F1, compared with \ReferenceFOne{} for the
+reference and \LogregFOne{} for TF-IDF logistic regression. These are
+complete-pipeline results. The matched study separately examines feature
+representation and phrase-rule sensitivity. Fully nested automatic selection
+reaches mean F1 \NestedFOne{} on outer training-data folds.
 
-We kept the simpler perceptron setup because the other feature choices did
-not give enough benefit in our comparison. Capitalization is still a weak
-point. The next useful step is to test on fresh posts and reduce this
-dependence on writing style.
+Our experimental results are regenerated from executable code, with source and
+data fingerprints. Capitalization dependence and uncertain manual-feature
+provenance remain limitations. Historical inspection makes the evaluation
+exploratory; a frozen procedure on fresh data is the next independent check.
 
 \IEEEtriggeratref{5}
 \begin{thebibliography}{8}

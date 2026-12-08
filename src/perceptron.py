@@ -10,11 +10,12 @@ from __future__ import annotations
 from numbers import Integral, Number, Real
 
 import numpy as np
+from scipy import sparse
 from sklearn.base import BaseEstimator, ClassifierMixin
 
 
 class AveragedPerceptron(ClassifierMixin, BaseEstimator):
-    """Sklearn-compatible binary classifier with optional averaging and shuffling.
+    """Binary dense/CSR perceptron with optional averaging and shuffling.
 
     ``max_epochs`` caps passes; ``random_state`` seeds their order. A constant
     positive ``learning_rate`` rescales the zero-initialized trajectory, apart
@@ -41,8 +42,13 @@ class AveragedPerceptron(ClassifierMixin, BaseEstimator):
         self.random_state = random_state
         self.verbose = verbose
 
-    def fit(self, X: np.ndarray, y: np.ndarray) -> "AveragedPerceptron":
-        """Fit on a finite 2D feature matrix and two distinct class labels."""
+    def fit(self, X: np.ndarray, y: np.ndarray, sample_weight=None) -> "AveragedPerceptron":
+        """Fit two classes; positive sample weights optionally scale updates.
+
+        Class-balanced weights are used only by explicit research candidates.
+        Ordinary final pipelines use unit weights. CSR rows are canonicalized
+        so duplicate column indices contribute exactly once after summation.
+        """
         if (
             isinstance(self.max_epochs, bool)
             or not isinstance(self.max_epochs, Integral)
@@ -69,8 +75,16 @@ class AveragedPerceptron(ClassifierMixin, BaseEstimator):
         y_pm = np.where(positive, 1.0, -1.0)
 
         n_samples, n_features = X.shape
+        if sample_weight is None:
+            weights = np.ones(n_samples)
+        else:
+            weights = np.asarray(sample_weight, dtype=float)
+            if (weights.shape != (n_samples,) or not np.isfinite(weights).all()
+                    or (weights <= 0).any()):
+                raise ValueError("sample_weight must contain one finite positive value per sample.")
         self.n_features_in_ = n_features
         rng = np.random.default_rng(self.random_state)
+        sparse_input = sparse.issparse(X)
 
         # Current and cached (for averaging) parameters.
         w = np.zeros(n_features, dtype=np.float64)
@@ -88,14 +102,25 @@ class AveragedPerceptron(ClassifierMixin, BaseEstimator):
             updates = 0
 
             for i in order:
-                xi = X[i]
                 yi = y_pm[i]
-                # Mistake if the (signed) margin is non-positive.
-                if yi * (w @ xi + b) <= 0.0:
-                    w += lr * yi * xi
-                    b += lr * yi
-                    u += lr * yi * counter * xi
-                    beta += lr * yi * counter
+                if sparse_input:
+                    start, stop = X.indptr[i:i + 2]
+                    columns, xi = X.indices[start:stop], X.data[start:stop]
+                    score = w[columns] @ xi + b
+                else:
+                    xi = X[i]
+                    score = w @ xi + b
+                # Update at a non-positive margin, including prediction ties.
+                if yi * score <= 0.0:
+                    delta = lr * yi * weights[i]
+                    if sparse_input:
+                        w[columns] += delta * xi
+                        u[columns] += delta * counter * xi
+                    else:
+                        w += delta * xi
+                        u += delta * counter * xi
+                    b += delta
+                    beta += delta * counter
                     updates += 1
                 counter += 1.0
 
@@ -153,14 +178,21 @@ class AveragedPerceptron(ClassifierMixin, BaseEstimator):
 
     @staticmethod
     def _validate_X(X: np.ndarray, *, allow_empty: bool = False) -> np.ndarray:
-        X = np.asarray(X, dtype=np.float64)
+        if sparse.issparse(X):
+            X = sparse.csr_matrix(X, dtype=np.float64, copy=True)
+            X.sum_duplicates()
+            X.sort_indices()
+            finite = np.isfinite(X.data).all()
+        else:
+            X = np.asarray(X, dtype=np.float64)
+            finite = np.isfinite(X).all()
         if X.ndim != 2:
             raise ValueError("X must be a 2D feature matrix.")
         if X.shape[1] == 0:
             raise ValueError("X must contain at least one feature.")
         if not allow_empty and X.shape[0] == 0:
             raise ValueError("X must contain at least one sample.")
-        if not np.isfinite(X).all():
+        if not finite:
             raise ValueError("X must contain only finite values.")
         return X
 
