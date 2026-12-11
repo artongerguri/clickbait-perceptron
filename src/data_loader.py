@@ -67,6 +67,7 @@ def load_benchmark(train_path=DEFAULT_PATH, test_path=TEST_PATH):
     nonempty_test_keys = set(test_keys) - {""}
     empty = train_keys.eq("")
     overlap = train_keys.isin(nonempty_test_keys)
+    # Count each discarded row once, even when an empty or overlapping post repeats.
     repeated = train_keys.duplicated() & ~empty & ~overlap
     cleaned = train.loc[~(empty | overlap | repeated)]
     audit = {

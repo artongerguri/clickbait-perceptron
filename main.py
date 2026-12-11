@@ -55,6 +55,7 @@ def main():
         },
     }
     print(f"Training: {len(train):,}; test: {len(test):,}; cleanup: {audit}")
+    # The majority label gives a baseline that ignores the wording of each post.
     majority = int(np.bincount(y_train).argmax())
     report["majority_baseline"] = evaluate.compute_metrics(y_test, np.full(len(test), majority))
 
@@ -64,6 +65,7 @@ def main():
                     "tuned_perceptron": "confusion_tuned_perceptron.png",
                     "word_char_logreg": "confusion_word_char.png"}
     for name, model in models.items():
+        # Time feature extraction and fitting together, excluding test predictions.
         started = time.perf_counter()
         model.fit(train, y_train)
         elapsed = time.perf_counter() - started
@@ -82,6 +84,7 @@ def main():
 
     tuned = models["tuned_perceptron"]
     classifier = tuned["classifier"]
+    # Use the same fitted weights to isolate the effect of moving the cutoff.
     raw = classifier.raw_decision_function(tuned["features"].transform(test))
     report["threshold_selection"] = {
         **classifier.selection_,

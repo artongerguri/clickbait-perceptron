@@ -141,6 +141,7 @@ class FeatureExtractor:
     def extract_one(self, headline: str) -> dict[str, float]:
         text = clean(headline)
         tokens = _WORD_RE.findall(text)
+        # Keep the original tokens for capitalization and use lowercase for word lists.
         lower = [token.lower() for token in tokens]
         n = len(tokens)
         first = lower[0] if n else ""
@@ -186,6 +187,7 @@ class FeatureExtractor:
         return {name: float(value) for name, value in values.items()}
 
     def transform(self, headlines) -> np.ndarray:
+        # Dictionary order keeps each feature name aligned with its matrix column.
         rows = [list(self.extract_one(headline).values()) for headline in headlines]
         return np.asarray(rows, dtype=float).reshape(-1, self.n_features)
 

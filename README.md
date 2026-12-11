@@ -14,7 +14,8 @@
 
 <p align="center">
   Arton Gërguri · Jon Klinaku<br>
-  <strong>Professor</strong> · Prof. Asst. Dr. Mërgim H. HOTI
+  <strong>Professor</strong> · Prof. Asst. Dr. Mërgim H. HOTI<br>
+  <strong>Teaching Assistant</strong> · Mr. sc. Blend Berisha
 </p>
 
 ## Introduction
@@ -85,16 +86,13 @@ python -m venv .venv
 python -m pip install -r requirements.txt
 ```
 
-<details>
-<summary>Linux and macOS</summary>
+### Linux and macOS
 
 ```bash
 python3 -m venv .venv
 source .venv/bin/activate
 python -m pip install -r requirements.txt
 ```
-
-</details>
 
 ### Try the saved model
 
@@ -156,8 +154,7 @@ Only **23.79%** of the test posts are *clickbait*. Predicting *non-clickbait* fo
 
 **Why include TF-IDF?** TF-IDF gives less weight to terms that occur in many posts. We trained class-balanced logistic regression on 40,000 features drawn from words, word pairs and sequences of 3–5 characters. This lets the model recognize expressions outside our hand-built lists.
 
-<details>
-<summary>Feature comparisons and cross-validation</summary>
+### Feature comparisons and cross-validation
 
 To isolate the effect of representation, we used the same averaged perceptron, a maximum of 30 epochs and identical training partitions for each row. Of the 18,459 posts, we used 11,075 for fitting, 3,692 for calibration and 3,692 for development. We calibrated each model separately.
 
@@ -175,8 +172,6 @@ In five-fold cross-validation on the training data, mean F1 reached **0.5529** f
 
 A separate search evaluated 20 configurations. Pairwise feature interactions, class-balanced updates and 10 epochs gave the highest development F1 (**0.5911**). Repeating the complete selection procedure within each of five outer folds yielded a mean F1 of **0.5963**, with a fold standard deviation of **0.0084**.
 
-</details>
-
 ### Sensitivity to writing style
 
 We capitalized each word’s initial letter and repeated the evaluation with all models and thresholds fixed. The calibrated perceptron changed **2,375 predictions**. Its F1 fell from **0.6299 to 0.5140**. Logistic regression produced identical predictions because its TF-IDF vectorizers lowercase the input.
@@ -191,8 +186,7 @@ The *Clickbait Challenge 2017* primarily evaluated predictions of clickbait stre
 
 ## Code organization
 
-<details>
-<summary>Core modules and their responsibilities</summary>
+### Core modules and their responsibilities
 
 | Component | Responsibility |
 |---|---|
@@ -202,8 +196,6 @@ The *Clickbait Challenge 2017* primarily evaluated predictions of clickbait stre
 | `models.py` · `threshold.py` | Assemble the three classifiers and select the decision threshold. |
 | `evaluate.py` · `interpret.py` | Compute metrics and explain individual feature contributions. |
 | `experiments.py` · `research.py` | Run cross-validation, style checks and configuration searches. |
-
-</details>
 
 ## Efficiency and performance
 
@@ -233,8 +225,9 @@ python -m pytest -q
 
 The recorded verification passed **238 automated tests**. They check the learned weights against hand calculations and cover empty text, invalid labels, duplicate posts and the separation of training and calibration data. A separate check disabled averaging in memory and confirmed that the numerical tests detected the error.
 
-<details>
-<summary>Reproduce the experiments and verify the saved model</summary>
+### Reproduce the experiments and verify the saved model
+
+The source fingerprint includes comments. To verify this version and preserve the original results, run all three commands in order in a copy of the project.
 
 ```bash
 python scripts/run_research.py
@@ -243,8 +236,6 @@ python scripts/verify_results.py
 ```
 
 These commands refresh the files in `results/`. The full run uses `seed = 42` and five validation folds. The verifier checks runtime versions and SHA-256 fingerprints of the source and data, then checks that the saved model reproduces the reported metrics.
-
-</details>
 
 ## Limitations
 

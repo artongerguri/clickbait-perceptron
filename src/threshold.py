@@ -25,6 +25,7 @@ def select_f1_threshold(labels, scores) -> float:
             or set(np.unique(labels)) != {0, 1} or not np.isfinite(scores).all()):
         raise ValueError("Threshold selection requires both binary classes and matching finite scores.")
     precision, recall, thresholds = precision_recall_curve(labels, scores)
+    # The last point on the precision-recall curve has no matching threshold.
     total = precision[:-1] + recall[:-1]
     values = np.divide(2 * precision[:-1] * recall[:-1], total,
                        out=np.zeros_like(total), where=total > 0)
@@ -65,6 +66,7 @@ class F1TunedPerceptron(ClassifierMixin, BaseEstimator):
             stratify=y, random_state=self.random_state,
         )
         self.scaler_ = StandardScaler()
+        # Estimate means and scales only from the posts used to learn the weights.
         X_fit = self.scaler_.fit_transform(X[self.fit_indices_])
         self.model_ = AveragedPerceptron(
             max_epochs=self.max_epochs, random_state=self.random_state,

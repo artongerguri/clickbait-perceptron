@@ -104,6 +104,7 @@ class AveragedPerceptron(ClassifierMixin, BaseEstimator):
             for i in order:
                 yi = y_pm[i]
                 if sparse_input:
+                    # Only the stored columns of a sparse row can affect its score or update.
                     start, stop = X.indptr[i:i + 2]
                     columns, xi = X.indices[start:stop], X.data[start:stop]
                     score = w[columns] @ xi + b
@@ -128,6 +129,7 @@ class AveragedPerceptron(ClassifierMixin, BaseEstimator):
 
             # Weights currently in effect for this epoch's bookkeeping.
             if self.averaged:
+                # The cache gives the average without storing a weight vector at every step.
                 w_eff = w - u / counter
                 b_eff = b - beta / counter
             else:

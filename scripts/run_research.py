@@ -16,6 +16,7 @@ from src import features
 
 def feature_provenance():
     import hashlib
+    # Sort sets for a repeatable fingerprint and preserve the order of phrase lists.
     lexicons = {name: sorted(value) if isinstance(value, set) else value
                 for name, value in vars(features).items()
                 if name.isupper() and not name.startswith("_") and isinstance(value, (set, list))}

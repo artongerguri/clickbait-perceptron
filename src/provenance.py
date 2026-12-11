@@ -15,6 +15,7 @@ def provenance():
     for path in paths:
         source.update(path.relative_to(ROOT).as_posix().encode())
         source.update(b"\0")
+        # Normalize line endings across platforms while retaining comments in the hash.
         source.update(path.read_bytes().replace(b"\r\n", b"\n"))
     return {
         "python": platform.python_version(),

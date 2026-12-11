@@ -41,6 +41,7 @@ def compute_metrics(y_true, y_pred, y_score=None) -> dict:
         "f1": float(f1_score(y_true, y_pred, zero_division=0)),
         "confusion_matrix": {"tn": int(tn), "fp": int(fp), "fn": int(fn), "tp": int(tp)},
     }
+    # ROC AUC and average precision use the ranking of posts across cutoffs.
     if y_score is not None:
         metrics["roc_auc"] = float(roc_auc_score(y_true, y_score))
         metrics["average_precision"] = float(average_precision_score(y_true, y_score))
@@ -59,6 +60,7 @@ def plot_confusion_matrix(cm_counts: dict, path: str, title: str) -> None:
         [[cm_counts["tn"], cm_counts["fp"]], [cm_counts["fn"], cm_counts["tp"]]],
         dtype=float,
     )
+    # Normalize each true class separately so its frequency does not dominate the colors.
     cm_norm = cm / cm.sum(axis=1, keepdims=True)
 
     fig, ax = plt.subplots(figsize=(4.6, 4.2))

@@ -25,6 +25,7 @@ def make_tfidf_features(word_only=False):
     word = vectorizer(ngram_range=(1, 2))
     if word_only:
         return word
+    # Word pairs capture short phrases. Character fragments capture shared spellings.
     return FeatureUnion([
         ("word", word),
         ("char", vectorizer(analyzer="char_wb", ngram_range=(3, 5))),
@@ -41,6 +42,7 @@ def make_models(epochs=30, seed=42):
             ("features", features()), ("scaler", StandardScaler()),
             ("classifier", AveragedPerceptron(max_epochs=epochs, random_state=seed)),
         ]),
+        # The tuned model fits its own scaler after setting aside calibration posts.
         "tuned_perceptron": Pipeline([
             ("features", features()),
             ("classifier", F1TunedPerceptron(max_epochs=epochs, random_state=seed)),

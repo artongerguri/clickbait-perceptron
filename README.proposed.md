@@ -14,7 +14,8 @@
 
 <p align="center">
   Arton Gërguri · Jon Klinaku<br>
-  <strong>Profesor</strong> · Prof. Asst. Dr. Mërgim H. HOTI
+  <strong>Profesor</strong> · Prof. Asst. Dr. Mërgim H. HOTI<br>
+  <strong>Asistent</strong> · Mr. sc. Blend Berisha
 </p>
 
 ## Hyrje
@@ -85,16 +86,13 @@ python -m venv .venv
 python -m pip install -r requirements.txt
 ```
 
-<details>
-<summary>Linux dhe macOS</summary>
+### Linux dhe macOS
 
 ```bash
 python3 -m venv .venv
 source .venv/bin/activate
 python -m pip install -r requirements.txt
 ```
-
-</details>
 
 ### Provë me modelin e ruajtur
 
@@ -156,8 +154,7 @@ Vetëm **23,79%** e postimeve në test janë *clickbait*. Nëse çdo postim do t
 
 **Pse përfshimë TF-IDF?** TF-IDF u jep më pak peshë termave që shfaqen në shumë postime. Trajnuam regresionin logjistik me pesha të balancuara për klasat dhe 40 000 tipare të nxjerra nga fjalët, çiftet e fjalëve dhe vargjet me 3–5 karaktere. Kështu modeli mund të dallojë edhe shprehje që mungojnë në listat tona.
 
-<details>
-<summary>Krahasimi i tipareve dhe validimi i kryqëzuar</summary>
+### Krahasimi i tipareve dhe validimi i kryqëzuar
 
 Për të veçuar ndikimin e mënyrës së paraqitjes së tekstit, përdorëm të njëjtin perceptron me pesha të mesatarizuara, deri në 30 epoka dhe të njëjtat ndarje për secilin variant. Nga 18 459 postime, përdorëm 11 075 për trajnim, 3 692 për kalibrim dhe 3 692 për vlerësim gjatë zhvillimit. Secilit model ia kalibruam pragun veçmas.
 
@@ -175,8 +172,6 @@ Në validimin e kryqëzuar me pesë ndarje të trajnimit, F1 mesatare ishte **0,
 
 Në një kërkim të veçantë provuam 20 konfigurime. Rezultatin më të lartë në zhvillim (**0,5911 F1**) e dha perceptroni me ndërveprime mes çifteve të tipareve, pesha të balancuara për klasat dhe 10 epoka trajnimi. Përsëritja e të gjithë procesit të përzgjedhjes brenda pesë ndarjeve të jashtme dha F1 mesatare **0,5963**, me devijim standard **0,0084**.
 
-</details>
-
 ### Sa ndikon stili i shkrimit?
 
 Rishkruam postimet duke e filluar çdo fjalë me shkronjë të madhe dhe përsëritëm vlerësimin me të njëjtat modele e pragje. Perceptroni i kalibruar ndryshoi **2 375 parashikime**. F1 ra nga **0,6299 në 0,5140**. Regresioni logjistik dha të njëjtat parashikime, sepse i kthen tekstet në shkronja të vogla para nxjerrjes së tipareve me TF-IDF.
@@ -191,8 +186,7 @@ Rishkruam postimet duke e filluar çdo fjalë me shkronjë të madhe dhe përsë
 
 ## Organizimi i kodit
 
-<details>
-<summary>Modulet kryesore dhe përgjegjësitë e tyre</summary>
+### Modulet kryesore dhe përgjegjësitë e tyre
 
 | Komponenti | Përgjegjësia |
 |---|---|
@@ -202,8 +196,6 @@ Rishkruam postimet duke e filluar çdo fjalë me shkronjë të madhe dhe përsë
 | `models.py` · `threshold.py` | Përcaktojnë tri modelet dhe procedurën e përzgjedhjes së pragut. |
 | `evaluate.py` · `interpret.py` | Llogarisin metrikat dhe shpjegojnë kontributin e secilit tipar. |
 | `experiments.py` · `research.py` | Kryejnë validimin e kryqëzuar, provat e stilit dhe kërkimin e konfigurimeve. |
-
-</details>
 
 ## Efikasiteti dhe performanca
 
@@ -233,8 +225,9 @@ python -m pytest -q
 
 Në verifikimin e dokumentuar kaluan **238 teste të automatizuara**. Testet krahasojnë peshat e modelit me llogaritjet e bëra me dorë dhe mbulojnë tekstet bosh, etiketat e pavlefshme, postimet e përsëritura dhe ndarjen mes trajnimit dhe kalibrimit. Në një provë të veçantë e çaktivizuam mesatarizimin në memorie dhe konfirmuam se testet numerike e zbuluan gabimin.
 
-<details>
-<summary>Riprodhimi i eksperimenteve dhe verifikimi i modelit të ruajtur</summary>
+### Riprodhimi i eksperimenteve dhe verifikimi i modelit të ruajtur
+
+Llogaritja e gjurmës së kodit përfshin edhe komentet. Për ta verifikuar këtë version dhe për t’i ruajtur rezultatet origjinale, ekzekutoni të tri komandat sipas radhës në një kopje të projektit.
 
 ```bash
 python scripts/run_research.py
@@ -243,8 +236,6 @@ python scripts/verify_results.py
 ```
 
 Komandat rifreskojnë skedarët në `results/`. Ekzekutimi i plotë përdor vlerën fillestare `seed = 42` dhe pesë ndarje për validim. Verifikuesi kontrollon versionet e mjedisit të ekzekutimit dhe gjurmët SHA-256 të kodit e të të dhënave, pastaj krahason metrikat e modelit të ruajtur me ato të raportuara.
-
-</details>
 
 ## Kufizimet
 

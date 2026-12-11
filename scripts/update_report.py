@@ -238,6 +238,7 @@ and [submission notes](docs/submission.md). Published comparison scores in the p
 using Table 7 of [Indurthi et al. (2020)](https://aclanthology.org/2020.coling-main.425/), with different
 training protocols, inputs and objectives.
 '''
+    # This template overwrites the English README and leaves the Albanian copy untouched.
     (ROOT / "README.md").write_text(readme, encoding="utf-8")
     print("Updated README.md and docs/generated_results.tex from verified fresh results.")
 
