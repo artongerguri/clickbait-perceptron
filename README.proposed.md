@@ -24,7 +24,7 @@
 >
 > *You won't believe what scientists discovered in the Amazon*
 
-Të dy titujt mund të jenë për të njëjtin lajm. Nga i pari e kuptojmë menjëherë çfarë zbuluan shkencëtarët. I dyti na drejtohet me fjalën “you”, por për ta marrë vesh çfarë zbuluan, duhet të klikojmë. Perceptroni ynë i kalibruar e klasifikon titullin e parë si *jo clickbait* dhe të dytin si *clickbait*.
+Të dy titujt mund të jenë për të njëjtin lajm. Nga i pari e kuptojmë menjëherë çfarë zbuluan shkencëtarët. I dyti na drejtohet me fjalën “you”, por për ta marrë vesh çfarë zbuluan, duhet të klikojmë. Perceptroni ynë e klasifikon titullin e parë si *jo clickbait* dhe të dytin si *clickbait*.
 
 **Cilat fjalë dhe veçori të stilit ndikojnë në këtë vendim? Sa na ndihmojnë ato ta dallojmë clickbait-in në mijëra postime?**
 
@@ -41,7 +41,7 @@ Në Webis, pjesëmarrësit vlerësuan tekstin që botuesit përdorën për të s
 1. **Përpunimi i tekstit.** Normalizojmë karakteret Unicode, apostrofat dhe hapësirat. Fjalët dhe frazat i kërkojmë në një kopje me shkronja të vogla. Për analizën e stilit ruajmë shkronjat e mëdha dhe pikësimin e tekstit origjinal.
 2. **Nxjerrja e tipareve.** Përdorim 32 tipare që përfshijnë tregues binarë, numërime dhe raporte. Për shembull, kontrollojmë nëse postimi fillon me numër, sa herë autori i drejtohet lexuesit me “you” dhe ç’pjesë e fjalëve fillojnë me shkronjë të madhe.
 3. **Mësimi i peshave.** Perceptroni llogarit `s = w · x + b`, ku `x` është vektori i tipareve, `w` përmban peshat dhe `b` është konstanta e modelit. Sa herë që modeli gabon ose rezultati është zero, ai përditëson peshat dhe konstantën. Kur marrim mesataren e këtyre parametrave gjatë gjithë trajnimit, përditësimet e fundit kanë më pak ndikim [6], [7].
-4. **Klasifikimi.** Perceptroni bazë e klasifikon postimin si *clickbait* kur `s > 0`. Për perceptronin e dytë ruajmë një pjesë të të dhënave të trajnimit për kalibrim. Me këto të dhëna zgjedhim pragun që jep vlerën më të lartë të F1 për klasën clickbait.
+4. **Klasifikimi.** Perceptroni bazë e klasifikon postimin si *clickbait* kur `s > 0`. Për perceptronin e optimizuar, një pjesë të të dhënave të trajnimit e përdorim për të zgjedhur pragun që jep vlerën më të lartë të F1 për klasën clickbait.
 
 ### Si shpjegohet një parashikim?
 
@@ -96,7 +96,7 @@ python -m pip install -r requirements.txt
 
 ### Provoni modelin e ruajtur
 
-A ndryshon parashikimi nëse titullit të parë i shtojmë vetëm një pikëçuditje? Shkruani `python` në terminal dhe provoni të dy versionet e titullit me **perceptronin e kalibruar**.
+A ndryshon parashikimi nëse titullit të parë i shtojmë vetëm një pikëçuditje? Shkruani `python` në terminal dhe provoni të dy versionet e titullit me **perceptronin e optimizuar**.
 
 ```python
 import joblib
@@ -109,11 +109,11 @@ print(model.predict(texts).tolist())                     # [0, 1]
 print(model.decision_function(texts).round(3).tolist())  # [-0.329, 0.214]
 ```
 
-Metoda `decision_function` kthen diferencën mes rezultatit dhe pragut të kalibruar. Kur shtojmë `!`, ndryshojnë numri i pikëçuditjeve dhe gjatësia e tekstit. Diferenca kalon nga **−0,329 në +0,214**. Kaq mjafton që rezultati ta kalojë pragun dhe modeli ta klasifikojë titullin si clickbait.
+Metoda `decision_function` kthen diferencën mes rezultatit dhe pragut të zgjedhur. Kur shtojmë `!`, ndryshojnë numri i pikëçuditjeve dhe gjatësia e tekstit. Diferenca kalon nga **−0,329 në +0,214**. Kaq mjafton që rezultati ta kalojë pragun dhe modeli ta klasifikojë titullin si clickbait.
 
 ### Trajnimi dhe vlerësimi
 
-Shkruani `exit()` për t’u kthyer në terminal. Komanda më poshtë trajnon të tri modelet, kryen validimin e kryqëzuar me pesë ndarje dhe ruan perceptronin e kalibruar, metrikat dhe grafikët në `results/`.
+Shkruani `exit()` për t’u kthyer në terminal. Komanda më poshtë trajnon të tri modelet, kryen validimin e kryqëzuar me pesë ndarje dhe ruan perceptronin e optimizuar, metrikat dhe grafikët në `results/`.
 
 ```bash
 python main.py
@@ -135,7 +135,7 @@ for name, model in models.items():
     print(f"{name}: F1 = {metrics['f1']:.4f}")
 ```
 
-Vlerat e F1 janë **0,6125** për perceptronin bazë, **0,6299** për perceptronin e kalibruar dhe **0,6643** për regresionin logjistik. Për një provë më të shpejtë, komanda `python main.py --no-cv --output-dir results-demo` e anashkalon validimin e kryqëzuar dhe i ruan rezultatet në një folder të veçantë.
+Vlerat e F1 janë **0,6125** për perceptronin bazë, **0,6299** për perceptronin e optimizuar dhe **0,6643** për regresionin logjistik. Për një provë më të shpejtë, komanda `python main.py --no-cv --output-dir results-demo` e anashkalon validimin e kryqëzuar dhe i ruan rezultatet në një folder të veçantë.
 
 ## Rezultatet dhe diskutimi
 
@@ -145,18 +145,18 @@ Vetëm **23,79%** e postimeve në test janë *clickbait*. Po t’i klasifikonim 
 |---|---:|---:|---:|---:|
 | Gjithmonë *jo clickbait* | 76,21% | 0,0000 | 0,0000 | 0,0000 |
 | Perceptroni bazë | **83,40%** | **0,6888** | 0,5515 | 0,6125 |
-| Perceptroni i kalibruar | 82,24% | 0,6247 | 0,6352 | 0,6299 |
+| Perceptroni i optimizuar | 82,24% | 0,6247 | 0,6352 | 0,6299 |
 | Regresioni logjistik me TF-IDF | 81,99% | 0,5966 | **0,7493** | **0,6643** |
 
-**Si ndryshojnë rezultatet e dy perceptronëve?** Perceptroni i kalibruar zbuloi 2 868 postime clickbait, ndërsa ai bazë zbuloi 2 490. Modeli i kalibruar gjeti **378 raste më shumë**, por dha edhe **598 alarme të rreme më shumë**. Perceptroni bazë kishte vlerën më të lartë të *precision*, ndërsa regresioni logjistik zbuloi më së shumti postime clickbait.
+**Si ndryshojnë rezultatet e dy perceptronëve?** Perceptroni i optimizuar zbuloi 2 868 postime clickbait, ndërsa ai bazë zbuloi 2 490. Modeli i optimizuar gjeti **378 raste më shumë**, por dha edhe **598 alarme të rreme më shumë**. Perceptroni bazë kishte vlerën më të lartë të *precision*, ndërsa regresioni logjistik zbuloi më së shumti postime clickbait.
 
-**Çfarë ndodh kur ndryshojmë vetëm pragun?** Perceptronin bazë e trajnuam me të gjitha 18 459 postimet që mbetën pas pastrimit. Te modeli i kalibruar përdorëm `log1p` për të zvogëluar ndikimin e vlerave të mëdha para standardizimit. Me 14 767 postime përcaktuam parametrat e standardizimit dhe peshat e modelit, ndërsa me 3 692 postimet e mbetura zgjodhëm pragun. Kur i mbajtëm peshat të njëjta dhe e ndryshuam pragun nga zero në −3,8212, F1 në test u rrit nga **0,6209 në 0,6299**.
+**Çfarë ndodh kur ndryshojmë vetëm pragun?** Perceptronin bazë e trajnuam me të gjitha 18 459 postimet që mbetën pas pastrimit. Te perceptroni i optimizuar përdorëm `log1p` për të zvogëluar ndikimin e vlerave të mëdha para standardizimit. Me 14 767 postime përcaktuam parametrat e standardizimit dhe peshat e modelit, ndërsa me 3 692 postimet e mbetura zgjodhëm pragun. Kur i mbajtëm peshat të njëjta dhe e ndryshuam pragun nga zero në −3,8212, F1 në test u rrit nga **0,6209 në 0,6299**.
 
 **Pse përdorëm TF-IDF?** Me TF-IDF modeli mund të dallojë edhe shprehje që mungojnë në listat tona të fjalëve dhe frazave. Termat që shfaqen në shumë postime marrin më pak peshë. Për regresionin logjistik përdorëm pesha të balancuara për klasat dhe 40 000 tipare të nxjerra nga fjalët, çiftet e fjalëve dhe vargjet me 3–5 karaktere.
 
 ### Krahasimi i tipareve dhe validimi i kryqëzuar
 
-Për të parë sa ndikojnë tiparet në rezultat, përdorëm të njëjtin perceptron me pesha të mesatarizuara, të njëjtën ndarje të të dhënave dhe deri në 30 epoka trajnimi. Nga 18 459 postime, përdorëm 11 075 për trajnim, 3 692 për kalibrim dhe 3 692 për vlerësim gjatë zhvillimit. Për secilin variant e zgjodhëm pragun veçmas.
+Për të parë sa ndikojnë tiparet në rezultat, përdorëm të njëjtin perceptron me pesha të mesatarizuara, të njëjtën ndarje të të dhënave dhe deri në 30 epoka trajnimi. Nga 18 459 postime, përdorëm 11 075 për trajnim, 3 692 për zgjedhjen e pragut dhe 3 692 për vlerësim gjatë zhvillimit. Për secilin variant e zgjodhëm pragun veçmas.
 
 | Tiparet e perceptronit | Numri i tipareve | F1 në zhvillim |
 |---|---:|---:|
@@ -168,13 +168,13 @@ Për të parë sa ndikojnë tiparet në rezultat, përdorëm të njëjtin percep
 
 Një tipar tregon nëse postimi përmban ndonjë frazë nga lista jonë. Një tjetër numëron sa fraza të ndryshme nga lista gjenden në postim. Kur i hoqëm këto dy tipare, F1 ra me 0,0084. Në të dhënat e zhvillimit, F1 ishte më e lartë kur kombinuam TF-IDF me tiparet manuale.
 
-Gjatë validimit të kryqëzuar me pesë ndarje të të dhënave të trajnimit, vlera mesatare e F1 ishte **0,5529** për perceptronin bazë, **0,5831** për atë të kalibruar dhe **0,6317** për regresionin logjistik. Të tri modelet patën rezultate më të ulëta se në testin zyrtar, por renditja mbeti e njëjtë.
+Gjatë validimit të kryqëzuar me pesë ndarje të të dhënave të trajnimit, vlera mesatare e F1 ishte **0,5529** për perceptronin bazë, **0,5831** për perceptronin e optimizuar dhe **0,6317** për regresionin logjistik. Të tri modelet patën rezultate më të ulëta se në testin zyrtar, por renditja mbeti e njëjtë.
 
 Në një eksperiment të veçantë testuam 20 konfigurime. Rezultatin më të mirë gjatë zhvillimit (**0,5911 F1**) e arriti perceptroni me ndërveprime mes çifteve të tipareve, pesha të balancuara për klasat dhe 10 epoka trajnimi. Në secilën nga pesë ndarjet e jashtme, e përsëritëm të gjithë procesin e përzgjedhjes vetëm me të dhënat e trajnimit. Në validim, mesatarja e F1 ishte **0,5963**, me devijim standard **0,0084**.
 
 ### Sa ndikon stili i shkrimit?
 
-Çdo fjalë e filluam me shkronjë të madhe dhe e përsëritëm testin pa ndryshuar modelet ose pragjet e tyre. Perceptroni i kalibruar e ndryshoi parashikimin për **2 375 postime**. F1 ra nga **0,6299 në 0,5140**. Regresioni logjistik dha të njëjtat parashikime si më parë, sepse gjatë përpunimit me TF-IDF teksti kthehet në shkronja të vogla.
+Çdo fjalë e filluam me shkronjë të madhe dhe e përsëritëm testin pa ndryshuar modelet ose pragjet e tyre. Perceptroni i optimizuar e ndryshoi parashikimin për **2 375 postime**. F1 ra nga **0,6299 në 0,5140**. Regresioni logjistik dha të njëjtat parashikime si më parë, sepse gjatë përpunimit me TF-IDF teksti kthehet në shkronja të vogla.
 
 <p align="center">
   <img src="results/figures/capitalization_robustness.png" width="680" alt="F1 e tri modeleve për tekstin origjinal, tekstin me shkronjë të madhe në fillim të fjalisë dhe tekstin me shkronjë të madhe në fillim të çdo fjale">
@@ -182,7 +182,7 @@ Në një eksperiment të veçantë testuam 20 konfigurime. Rezultatin më të mi
 
 ### Krahasimi me literaturën
 
-Në *Clickbait Challenge 2017*, detyra kryesore ishte të parashikohej në çfarë mase një postim ishte clickbait [2]. Në tabelën 7, Indurthi dhe bashkautorët [5] japin rezultatet e klasifikimit binar. Vlera e F1 ishte 0,6313 për sistemin *pineapplefish* [4] dhe 0,6827 për rrjetin nervor *zingel* [3]. Perceptroni ynë i kalibruar arriti 0,6299. Modelet përdorën të dhëna hyrëse dhe mënyra trajnimi të ndryshme, prandaj krahasimi është i përafërt.
+Në *Clickbait Challenge 2017*, detyra kryesore ishte të parashikohej në çfarë mase një postim ishte clickbait [2]. Në tabelën 7, Indurthi dhe bashkautorët [5] japin rezultatet e klasifikimit binar. Vlera e F1 ishte 0,6313 për sistemin *pineapplefish* [4] dhe 0,6827 për rrjetin nervor *zingel* [3]. Perceptroni i optimizuar arriti 0,6299. Modelet përdorën të dhëna hyrëse dhe mënyra trajnimi të ndryshme, prandaj krahasimi është i përafërt.
 
 ## Organizimi i kodit
 
@@ -190,7 +190,7 @@ Në *Clickbait Challenge 2017*, detyra kryesore ishte të parashikohej në çfar
 
 | Fajlli | Çfarë bën |
 |---|---|
-| `main.py` | Trajnon dhe vlerëson modelet, pastaj ruan perceptronin e kalibruar dhe rezultatet. |
+| `main.py` | Trajnon dhe vlerëson modelet, pastaj ruan perceptronin e optimizuar dhe rezultatet. |
 | `data_loader.py` · `preprocessing.py` | Lexojnë fajllat CSV, kontrollojnë etiketat dhe normalizojnë tekstin. |
 | `features.py` · `perceptron.py` | Nxjerrin 32 tiparet dhe zbatojnë algoritmin e perceptronit me pesha të mesatarizuara. |
 | `models.py` · `threshold.py` | Përcaktojnë tri modelet dhe zgjedhin pragun e klasifikimit. |
@@ -206,16 +206,16 @@ Matrica e trajnimit ka 18 459 rreshta dhe 32 kolona me vlera të tipit `float64`
 | Modeli | Tipare | Koha e trajnimit | ROC-AUC |
 |---|---:|---:|---:|
 | Perceptroni bazë | 32 | 4,126 s | 0,8242 |
-| Perceptroni i kalibruar | 32 | 3,528 s | 0,8333 |
+| Perceptroni i optimizuar | 32 | 3,528 s | 0,8333 |
 | Regresioni logjistik me TF-IDF | 40 000 | 3,375 s | 0,8745 |
 
-Kohën e matëm një herë për secilin model. Në matje përfshimë nxjerrjen e tipareve dhe kalibrimin e pragut aty ku u përdor. Validimin e kryqëzuar e lamë jashtë matjes. Mund të kursejmë kohë duke i nxjerrë 32 tiparet vetëm një herë për të dy perceptronët. Secili model do t’i llogariste veçmas parametrat e standardizimit me të dhënat e veta të trajnimit.
+Kohën e matëm një herë për secilin model. Në matje përfshimë nxjerrjen e tipareve dhe zgjedhjen e pragut aty ku u përdor. Validimin e kryqëzuar e lamë jashtë matjes. Mund të kursejmë kohë duke i nxjerrë 32 tiparet vetëm një herë për të dy perceptronët. Secili model do t’i llogariste veçmas parametrat e standardizimit me të dhënat e veta të trajnimit.
 
 <p align="center">
-  <img src="results/figures/roc_curves.png" width="550" alt="Lakoret ROC në testin zyrtar. Regresioni logjistik ka sipërfaqen më të madhe, pasuar nga perceptroni i kalibruar dhe ai bazë.">
+  <img src="results/figures/roc_curves.png" width="550" alt="Lakoret ROC në testin zyrtar. Regresioni logjistik ka sipërfaqen më të madhe, pasuar nga perceptroni i optimizuar dhe ai bazë.">
 </p>
 
-Lakoret ROC tregojnë si ndryshojnë shkalla e zbulimit të clickbait-it dhe ajo e alarmeve të rreme kur ndryshojmë pragun. Regresioni logjistik kishte sipërfaqen më të madhe nën lakore (**0,8745**). Perceptroni me transformim logaritmik i renditi postimet clickbait pak më mirë se ai bazë. Nëse ndryshojmë vetëm pragun, renditja mbetet e njëjtë.
+Lakoret ROC tregojnë si ndryshojnë shkalla e zbulimit të clickbait-it dhe ajo e alarmeve të rreme kur ndryshojmë pragun. Regresioni logjistik kishte sipërfaqen më të madhe nën lakore (**0,8745**). Perceptroni i optimizuar, që përdor tipare me transformim logaritmik, i renditi postimet clickbait pak më mirë se ai bazë. Nëse ndryshojmë vetëm pragun, renditja mbetet e njëjtë.
 
 ## Testimi dhe verifikimi
 
@@ -223,7 +223,7 @@ Lakoret ROC tregojnë si ndryshojnë shkalla e zbulimit të clickbait-it dhe ajo
 python -m pytest -q
 ```
 
-Gjatë verifikimit kaluan të **238 testet e automatizuara**. Krahasuam peshat e modelit me llogaritjet që bëmë me dorë. Testuam raste me postime pa tekst, etiketa të pavlefshme dhe postime të përsëritura. Verifikuam që të dhënat për trajnim dhe kalibrim ishin të ndara. Kur e çaktivizuam mesatarizimin në memorie, testet numerike e zbuluan gabimin.
+Gjatë verifikimit kaluan të **238 testet e automatizuara**. Krahasuam peshat e modelit me llogaritjet që bëmë me dorë. Testuam raste me postime pa tekst, etiketa të pavlefshme dhe postime të përsëritura. Verifikuam që për trajnimin e modelit dhe zgjedhjen e pragut u përdorën të dhëna të ndara. Kur e çaktivizuam mesatarizimin në memorie, testet numerike e zbuluan gabimin.
 
 ### Përsëritja e eksperimenteve dhe verifikimi i modelit të ruajtur
 
@@ -245,11 +245,11 @@ Postimet në anglisht janë të viteve të kaluara. Personat që i vlerësuan mu
 
 ## Përfundime
 
-Me **32 tipare të interpretueshme**, perceptroni i kalibruar zbuloi **2 868 nga 4 515 rastet clickbait** në 18 979 postimet e testit. Regresioni logjistik arriti vlerën më të lartë të F1 (0,6643), pasuar nga perceptroni i kalibruar (0,6299). Kur perceptroni gabonte, mund të shihnim sa kishte ndikuar secili tipar në parashikim.
+Me **32 tipare të interpretueshme**, perceptroni i optimizuar zbuloi **2 868 nga 4 515 rastet clickbait** në 18 979 postimet e testit. Regresioni logjistik arriti vlerën më të lartë të F1 (0,6643), pasuar nga perceptroni i optimizuar (0,6299). Kur perceptroni gabonte, mund të shihnim sa kishte ndikuar secili tipar në parashikim.
 
 Në titullin për kafenë, shkronjat e mëdha në fillim të çdo fjale e ulën rezultatin e perceptronit bazë. Sa do të ndikonin ato nëse çdo postim i testit do të shkruhej në këtë mënyrë?
 
-Kur e filluam çdo fjalë me shkronjë të madhe, perceptroni i kalibruar dha 1 237 alarme të rreme më pak, por zbuloi edhe **1 138 raste clickbait më pak**. Saktësia **u rrit nga 82,24% në 82,77%**. Po të shikonim vetëm saktësinë, nuk do ta vërenim sa raste të tjera clickbait i kishin shpëtuar modelit. Një test i pavarur me postime nga botues të tjerë do të tregonte sa mirë funksionojnë këto tipare kur ndryshon stili i shkrimit.
+Kur e filluam çdo fjalë me shkronjë të madhe, perceptroni i optimizuar dha 1 237 alarme të rreme më pak, por zbuloi edhe **1 138 raste clickbait më pak**. Saktësia **u rrit nga 82,24% në 82,77%**. Po të shikonim vetëm saktësinë, nuk do ta vërenim sa raste të tjera clickbait i kishin shpëtuar modelit. Një test i pavarur me postime nga botues të tjerë do të tregonte sa mirë funksionojnë këto tipare kur ndryshon stili i shkrimit.
 
 ## Referencat
 

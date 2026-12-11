@@ -24,7 +24,7 @@
 >
 > *You won't believe what scientists discovered in the Amazon*
 
-Both headlines could describe the same story. The first tells us what the scientists discovered. The second addresses us directly with “you” but leaves the discovery out. To learn what it was, we have to click. Our calibrated perceptron labels the first headline *non-clickbait* and the second *clickbait*.
+Both headlines could describe the same story. The first tells us what the scientists discovered. The second addresses us directly with “you” but leaves the discovery out. To learn what it was, we have to click. Our perceptron labels the first headline *non-clickbait* and the second *clickbait*.
 
 **Which words and stylistic choices explain the difference? How reliably do they signal clickbait across thousands of posts?**
 
@@ -41,7 +41,7 @@ Webis participants rated the text publishers used to share stories on social med
 1. **Prepare the text.** We normalize Unicode, apostrophes and spacing. We use a lowercase copy to find words and phrases and keep the original capitalization and punctuation to study writing style.
 2. **Extract features.** The 32 features include yes/no indicators, counts and ratios. For example, we check whether the post starts with a number, count how often the writer addresses the reader as “you” and calculate the proportion of words that start with a capital letter.
 3. **Learn the weights.** The perceptron computes `s = w · x + b`, where `x` is the feature vector, `w` contains the weights and `b` is the bias. It updates the weights and bias whenever it makes a mistake or the score is zero. Averaging these parameters over all training steps reduces the influence of the last few updates [6], [7].
-4. **Classify the post.** The reference perceptron predicts *clickbait* when `s > 0`. For the second perceptron, we set aside part of the training data for calibration and choose the threshold that gives the highest clickbait F1 on those posts.
+4. **Classify the post.** The reference perceptron predicts *clickbait* when `s > 0`. For the optimized perceptron, we set aside part of the training data and use those posts to choose the threshold that gives the highest clickbait F1.
 
 ### Explaining a prediction
 
@@ -96,7 +96,7 @@ python -m pip install -r requirements.txt
 
 ### Try the saved model
 
-Would a single exclamation mark change the prediction for the first headline? Type `python` in the terminal and try both versions with the **calibrated perceptron**.
+Would a single exclamation mark change the prediction for the first headline? Type `python` in the terminal and try both versions with the **optimized perceptron**.
 
 ```python
 import joblib
@@ -109,11 +109,11 @@ print(model.predict(texts).tolist())                     # [0, 1]
 print(model.decision_function(texts).round(3).tolist())  # [-0.329, 0.214]
 ```
 
-`decision_function` returns the score minus the calibrated threshold. Adding `!` changes the exclamation count and the length of the text. That takes the headline from just below the threshold to just above it (**−0.329 to +0.214**), changing the prediction to clickbait.
+`decision_function` returns the score minus the selected threshold. Adding `!` changes the exclamation count and the length of the text. That takes the headline from just below the threshold to just above it (**−0.329 to +0.214**), changing the prediction to clickbait.
 
 ### Training and evaluation
 
-Type `exit()` to return to the terminal. The following command trains all three models, runs five-fold cross-validation and saves the calibrated perceptron, metrics and figures in `results/`.
+Type `exit()` to return to the terminal. The following command trains all three models, runs five-fold cross-validation and saves the optimized perceptron, metrics and figures in `results/`.
 
 ```bash
 python main.py
@@ -135,7 +135,7 @@ for name, model in models.items():
     print(f"{name}: F1 = {metrics['f1']:.4f}")
 ```
 
-The F1 scores are **0.6125** for the reference perceptron, **0.6299** for the calibrated perceptron and **0.6643** for logistic regression. Use `python main.py --no-cv --output-dir results-demo` to skip cross-validation and save the results in a separate folder.
+The F1 scores are **0.6125** for the reference perceptron, **0.6299** for the optimized perceptron and **0.6643** for logistic regression. Use `python main.py --no-cv --output-dir results-demo` to skip cross-validation and save the results in a separate folder.
 
 ## Results and discussion
 
@@ -145,12 +145,12 @@ Only **23.79%** of test posts are *clickbait*. Labeling every post *non-clickbai
 |---|---:|---:|---:|---:|
 | Majority baseline (always *non-clickbait*) | 76.21% | 0.0000 | 0.0000 | 0.0000 |
 | Reference perceptron | **83.40%** | **0.6888** | 0.5515 | 0.6125 |
-| Calibrated perceptron | 82.24% | 0.6247 | 0.6352 | 0.6299 |
+| Optimized perceptron | 82.24% | 0.6247 | 0.6352 | 0.6299 |
 | Logistic regression with TF-IDF | 81.99% | 0.5966 | **0.7493** | **0.6643** |
 
-**How did the two perceptrons compare?** The calibrated perceptron detected 2,868 clickbait posts, compared with 2,490 for the reference model. It caught **378 more cases** but also raised **598 more false alarms**. The reference perceptron had the highest *precision*, while logistic regression found the most clickbait posts.
+**How did the two perceptrons compare?** The optimized perceptron detected 2,868 clickbait posts, compared with 2,490 for the reference model. It caught **378 more cases** but also raised **598 more false alarms**. The reference perceptron had the highest *precision*, while logistic regression found the most clickbait posts.
 
-**What changed when we adjusted only the threshold?** We trained the reference model on all 18,459 posts left after cleaning. For the calibrated model, we used `log1p` to reduce the influence of large counts before standardization. We used 14,767 posts to fit the scaler and learn the weights, then chose the threshold on the remaining 3,692 posts. Keeping the weights fixed and moving the threshold from zero to −3.8212 raised test F1 from **0.6209 to 0.6299**.
+**What changed when we adjusted only the threshold?** We trained the reference model on all 18,459 posts left after cleaning. For the optimized perceptron, we used `log1p` to reduce the influence of large counts before standardization. We used 14,767 posts to fit the scaler and learn the weights, then chose the threshold on the remaining 3,692 posts. Keeping the weights fixed and moving the threshold from zero to −3.8212 raised test F1 from **0.6209 to 0.6299**.
 
 **Why use TF-IDF?** It lets the model pick up expressions outside our word and phrase lists and gives less weight to terms that appear in many posts. We trained logistic regression with balanced class weights and 40,000 features based on words, word pairs and sequences of 3–5 characters.
 
@@ -168,13 +168,13 @@ We compared feature sets using the same averaged perceptron, the same training s
 
 Two features record whether a post contains any of the phrases on our list and how many distinct phrases it contains. When we removed both, F1 fell by 0.0084. Combining TF-IDF with the manual features gave the highest F1 on this development set.
 
-In five-fold cross-validation on the training data, mean F1 was **0.5529** for the reference perceptron, **0.5831** for the calibrated perceptron and **0.6317** for logistic regression. All three scored lower than on the official test set, but their ranking stayed the same.
+In five-fold cross-validation on the training data, mean F1 was **0.5529** for the reference perceptron, **0.5831** for the optimized perceptron and **0.6317** for logistic regression. All three scored lower than on the official test set, but their ranking stayed the same.
 
 In a separate experiment, we tested 20 configurations. A perceptron with pairwise feature interactions, class-balanced updates and 10 training epochs gave the highest development F1 (**0.5911**). We repeated the full search within each of five outer training folds. Across the corresponding validation folds, mean F1 was **0.5963** with a standard deviation of **0.0084**.
 
 ### Sensitivity to writing style
 
-We capitalized the first letter of each word and ran the test again without changing the models or their thresholds. The calibrated perceptron changed its prediction for **2,375 posts**. Its F1 fell from **0.6299 to 0.5140**. Logistic regression gave exactly the same predictions as before because its TF-IDF vectorizers convert the text to lowercase.
+We capitalized the first letter of each word and ran the test again without changing the models or their thresholds. The optimized perceptron changed its prediction for **2,375 posts**. Its F1 fell from **0.6299 to 0.5140**. Logistic regression gave exactly the same predictions as before because its TF-IDF vectorizers convert the text to lowercase.
 
 <p align="center">
   <img src="results/figures/capitalization_robustness.png" width="680" alt="Clickbait F1 for original text, sentence case and capitalized word initials across all three models">
@@ -182,7 +182,7 @@ We capitalized the first letter of each word and ran the test again without chan
 
 ### Comparison with published work
 
-The *Clickbait Challenge 2017* focused on predicting clickbait strength [2]. For binary classification, Table 7 of Indurthi et al. [5] gives F1 scores of 0.6313 for *pineapplefish* [4] and 0.6827 for the *zingel* neural network [3]. Our calibrated perceptron scored 0.6299. Different inputs and training procedures make a direct comparison difficult.
+The *Clickbait Challenge 2017* focused on predicting clickbait strength [2]. For binary classification, Table 7 of Indurthi et al. [5] gives F1 scores of 0.6313 for *pineapplefish* [4] and 0.6827 for the *zingel* neural network [3]. Our optimized perceptron scored 0.6299. Different inputs and training procedures make a direct comparison difficult.
 
 ## Code organization
 
@@ -190,7 +190,7 @@ The *Clickbait Challenge 2017* focused on predicting clickbait strength [2]. For
 
 | File | What it does |
 |---|---|
-| `main.py` | Trains and evaluates the models, then saves the calibrated perceptron and the results. |
+| `main.py` | Trains and evaluates the models, then saves the optimized perceptron and the results. |
 | `data_loader.py` · `preprocessing.py` | Read the CSV files, check the labels and normalize the text. |
 | `features.py` · `perceptron.py` | Extract the 32 features and implement the averaged perceptron. |
 | `models.py` · `threshold.py` | Define the three models and select the decision threshold. |
@@ -206,16 +206,16 @@ The training matrix has 18,459 rows and 32 columns of `float64` values and uses 
 | Model | Features | Fit time | ROC-AUC |
 |---|---:|---:|---:|
 | Reference perceptron | 32 | 4.126 s | 0.8242 |
-| Calibrated perceptron | 32 | 3.528 s | 0.8333 |
+| Optimized perceptron | 32 | 3.528 s | 0.8333 |
 | Logistic regression with TF-IDF | 40,000 | 3.375 s | 0.8745 |
 
-We timed each model once, including feature extraction and any threshold calibration but excluding cross-validation. We could save time by extracting the 32 raw features once for both perceptrons. Each model would still fit its own scaler on its training data.
+We timed each model once, including feature extraction and threshold selection where applicable, but excluding cross-validation. We could save time by extracting the 32 raw features once for both perceptrons. Each model would still fit its own scaler on its training data.
 
 <p align="center">
-  <img src="results/figures/roc_curves.png" width="550" alt="ROC curves on the official test set. Logistic regression has the largest area, followed by the calibrated and reference perceptrons.">
+  <img src="results/figures/roc_curves.png" width="550" alt="ROC curves on the official test set. Logistic regression has the largest area, followed by the optimized and reference perceptrons.">
 </p>
 
-The ROC curves show how often each model detects clickbait and how often it raises a false alarm at different thresholds. Logistic regression had the largest area under the curve (**0.8745**). The log-scaled perceptron ranked clickbait posts slightly better than the reference model. Changing the threshold alone leaves the ranking unchanged.
+The ROC curves show how often each model detects clickbait and how often it raises a false alarm at different thresholds. Logistic regression had the largest area under the curve (**0.8745**). The optimized perceptron, which uses log-scaled features, ranked clickbait posts slightly better than the reference model. Changing the threshold alone leaves the ranking unchanged.
 
 ## Testing and verification
 
@@ -223,7 +223,7 @@ The ROC curves show how often each model detects clickbait and how often it rais
 python -m pytest -q
 ```
 
-All **238 automated tests** passed in the recorded run. We checked the learned weights against hand calculations, tested empty posts, invalid labels and duplicates, and confirmed that training and calibration use separate data. We also disabled averaging in memory to check that the numerical tests caught the error.
+All **238 automated tests** passed in the recorded run. We checked the learned weights against hand calculations, tested empty posts, invalid labels and duplicates, and confirmed that the perceptron learns its weights and selects its threshold on separate sets of posts. We also disabled averaging in memory to check that the numerical tests caught the error.
 
 ### Rerun the experiments and verify the saved model
 
@@ -245,11 +245,11 @@ The dataset contains older posts in English. The people who rated them may have 
 
 ## Conclusion
 
-Using **32 interpretable features**, the calibrated perceptron detected **2,868 of the 4,515 clickbait posts** in a test set of 18,979 posts. Logistic regression had the highest F1 (0.6643), followed by the calibrated perceptron (0.6299). With the perceptron, we could also examine a mistake one feature at a time.
+Using **32 interpretable features**, the optimized perceptron detected **2,868 of the 4,515 clickbait posts** in a test set of 18,979 posts. Logistic regression had the highest F1 (0.6643), followed by the optimized perceptron (0.6299). With the perceptron, we could also examine a mistake one feature at a time.
 
 In the coffee headline, capitalizing every word lowered the reference perceptron’s score. How much would that same change affect predictions across the entire test set?
 
-When we capitalized every word, the calibrated perceptron raised 1,237 fewer false alarms but detected **1,138 fewer clickbait posts**. Its accuracy **rose from 82.24% to 82.77%**. Had we looked only at accuracy, we would have missed the drop in detection. An independent test on posts from other publishers would tell us how well these features work across different writing styles.
+When we capitalized every word, the optimized perceptron raised 1,237 fewer false alarms but detected **1,138 fewer clickbait posts**. Its accuracy **rose from 82.24% to 82.77%**. Had we looked only at accuracy, we would have missed the drop in detection. An independent test on posts from other publishers would tell us how well these features work across different writing styles.
 
 ## References
 
