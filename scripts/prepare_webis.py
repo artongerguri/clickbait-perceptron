@@ -38,6 +38,7 @@ def member(source, name):
 
 
 def convert(source, destination):
+    # Join by ID because posts and annotations can appear in different orders.
     with member(source, "truth.jsonl") as stream:
         labels = {}
         for line in stream:

@@ -184,6 +184,7 @@ def explain_headline(
     contrib = x_std * w
     score = float(contrib.sum() + b)
 
+    # Rank by magnitude so strong evidence in either direction appears in the explanation.
     order = np.argsort(np.abs(contrib))[::-1][:top_k]
     top = [
         {

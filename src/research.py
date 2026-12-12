@@ -57,6 +57,7 @@ def split_three(labels, seed=42):
     indices = np.arange(len(labels))
     remaining, development = train_test_split(indices, test_size=0.2,
                                                stratify=labels, random_state=seed)
+    # A quarter of the remaining 80% reserves 20% of all posts for calibration.
     fitting, calibration = train_test_split(remaining, test_size=0.25,
                                             stratify=np.asarray(labels)[remaining], random_state=seed)
     return fitting, calibration, development
@@ -103,6 +104,7 @@ def run_search(texts, labels, *, seed=42, epoch_budgets=(10, 30), progress=None)
         transform = make_representation(name)
         features = (transform.fit_transform(texts[fitting], labels[fitting]),
                     transform.transform(texts[calibration]), transform.transform(texts[development]))
+        # Reuse the fitted representation across update rules and epoch counts.
         for balanced in (False, True):
             for epochs in epoch_budgets:
                 candidates.append(_score_candidate(features, labels, indices, name=name,
@@ -166,6 +168,7 @@ def run_nested_validation(texts, labels, *, seed=42, folds=5, epoch_budgets=(10,
     for number, (train, valid) in enumerate(splitter.split(texts, labels), 1):
         if progress:
             progress(f"Nested fold {number}/{folds}: repeating the complete configuration search")
+        # Keep the outer validation posts out of both model selection and calibration.
         search = run_search(texts[train], labels[train], seed=seed,
                             epoch_budgets=epoch_budgets, progress=progress)
         evaluated = fit_selected_and_evaluate(texts[train], labels[train], texts[valid],

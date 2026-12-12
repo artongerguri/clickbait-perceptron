@@ -31,6 +31,7 @@ def main():
                                text=True, capture_output=True, check=True)
     print(completed.stdout, end="")
     count = int(re.search(r"(\d+) passed", completed.stdout).group(1))
+    # Disable averaging in a child process to check that the tests catch the error.
     mutation = """
 from pathlib import Path
 import pytest

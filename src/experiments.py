@@ -46,6 +46,7 @@ def compare_cross_validation(headlines, labels, *, epochs=30, folds=5, seed=42):
     scores = {name: [] for name in LABELS}
     weights, threshold_folds = [], []
     splitter = StratifiedKFold(n_splits=folds, shuffle=True, random_state=seed)
+    # Use the same validation posts for every model in a fold.
     for train, valid in splitter.split(texts, y):
         models = make_models(epochs, seed)
         for name, model in models.items():
@@ -98,6 +99,7 @@ def run_capitalization_experiments(models, headlines, labels):
             if original is None:
                 original = predictions
             metrics[condition] = compute_metrics(y, predictions, scores)
+            # Count individual label changes because opposite flips can cancel in the totals.
             metrics[condition]["prediction_changes_vs_original"] = int(np.count_nonzero(predictions != original))
         variants[name] = {"n_features": model["classifier"].n_features_in_, "conditions": metrics}
     return {"variants": variants,
