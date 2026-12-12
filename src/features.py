@@ -95,7 +95,7 @@ STOPWORDS = {
 }
 
 # Fixed manual hypotheses, with undocumented original construction/source.
-# See results/feature_provenance.json and docs/methodology.md. A frozen list
+# See results/feature_provenance.json and README.md. A frozen list
 # identifies the evaluated rules; it cannot establish historical independence.
 # Matched at word boundaries after lowercasing.
 # Each distinct trigger contributes at most once, even if it appears repeatedly.

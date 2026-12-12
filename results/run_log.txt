@@ -1,8 +1,0 @@
-Training: 18,459; test: 18,979; cleanup: {'name': 'Webis-Clickbait-17', 'input': 'postText (news teaser text); official truthClass labels', 'official_train_samples': 19538, 'official_test_samples': 18979, 'removed_empty_train_posts': 54, 'removed_train_posts_matching_test_text': 737, 'removed_repeated_train_posts': 288, 'test_posts_with_training_text_before_cleanup': 730, 'empty_test_posts_retained': 66, 'policy': 'Remove empty/repeated training text and training text also occurring in test inputs; retain all official test records. Test labels are not consulted.'}
-Reference perceptron: accuracy=0.8340 F1=0.6125 precision=0.6888 recall=0.5515
-Log-scaled, F1-tuned perceptron: accuracy=0.8224 F1=0.6299 precision=0.6247 recall=0.6352
-Balanced word + character LogReg: accuracy=0.8199 F1=0.6643 precision=0.5966 recall=0.7493
-CV Reference perceptron: F1=0.5529 +/- 0.0144
-CV Log-scaled, F1-tuned perceptron: F1=0.5831 +/- 0.0092
-CV Balanced word + character LogReg: F1=0.6317 +/- 0.0039
-Reports, fitted perceptron, and eight figures written to C:\Users\jonkl\source\repos\clickbait-perceptron\results

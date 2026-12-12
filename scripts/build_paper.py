@@ -17,7 +17,7 @@ def main():
     args = parser.parse_args()
     executable = shutil.which(args.tectonic)
     if executable is None:
-        parser.error("Tectonic was not found; install it or supply --tectonic PATH. See docs/README.md.")
+        parser.error("Tectonic was not found; install it or supply --tectonic PATH. See README.md.")
     with tempfile.TemporaryDirectory(prefix="clickbait-paper-") as build:
         subprocess.run(
             [str(Path(executable).resolve()), "--keep-logs", "--outdir", build, "paper.tex"],

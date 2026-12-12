@@ -13,7 +13,7 @@
       "webis17_test.csv": "ea7559489c97a0a6bb20ed9bcdf90d228149d64d387e29468e97fa481c9e8b88",
       "webis17_train.csv": "ada9a616005c2aa3dcdd7e04a1eb1089a3d0f3a7969ac9bb650296b1cc635f6c"
     },
-    "source_sha256": "a46813084a6419fcf3b9d5d7eee07165652794cf88fef7323cb00d3325da0dc3",
+    "source_sha256": "0f40e27faa2cd1fca8760700af46d82c80c32989d390a822b9f756910dada93d",
     "source_hash_scope": "main.py, src/*.py, scripts/*.py; relative paths and LF-normalized UTF-8 bytes"
   },
   "data_audit": {
