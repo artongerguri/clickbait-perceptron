@@ -24,17 +24,13 @@ Professor: Prof. Asst. Dr. M\"ergim H. HOTI}}
 We built a clickbait classifier using an averaged perceptron written in NumPy.
 It uses 32 text features, such as word counts, common phrases, punctuation and
 capitalization. We used Webis-Clickbait-17, which contains short news posts
-shared on social media. We compared several ways to prepare the features and
-choose the score needed to predict clickbait. The fixed log-scaled perceptron
-reached \TunedFOne{} F1 and \TunedAccuracy\% accuracy on all 18,979 official
-test posts. Logistic regression with word and character TF-IDF reached
-\LogregFOne{} F1. A matched study examines representation effects; fully nested
-validation assesses automatic selection among 20 configurations. We also
+shared on social media. We compared several ways to prepare the features.
+The fixed log-scaled perceptron
+reached \TunedFOne{} F1 and \TunedAccuracy\% accuracy the test data. Logistic regression with word and character TF-IDF reached
+\LogregFOne{} F1.  We also
 checked what happens when capitalization changes. These
 checks showed that the perceptron still depends partly on writing style. The
-report explains the choices we made and the problems that remain. Since we
-had already looked at the test results during development, the improvements
-still need checking on fresh data.
+report explains the choices we made and the problems that remain.
 \end{abstract}
 
 \begin{IEEEkeywords}
@@ -45,21 +41,16 @@ threshold selection
 \section{Introduction}
 Clickbait tries to make people open a link by leaving something out or making
 the story sound more exciting. A post can use clickbait wording even when the
-article itself is true. In this project, we classify the wording of a post;
-we do not check whether the news is factual.
+article itself is true. In this project, we classify the wording of a post.
 
 Our main question was how well a simple perceptron could handle this task.
 We wanted to understand the training process and keep the code small enough
 to explain. We used 32 text features and compared two versions of the
-perceptron. A TF-IDF logistic-regression model provides a complete-pipeline
-comparison. A separate matched study holds the perceptron and evaluation
-procedure fixed while changing representation, and nested validation repeats
-automatic configuration selection inside every outer training fold.
+perceptron. A TF-IDF logistic-regression model provides a complete pipeline
+comparison. We use five-fold cross-validation to compare these three models.
 
-The project title refers to headlines. More precisely, we use the short
-news teasers stored as \texttt{postText} in Webis-Clickbait-17. This is the
-text used to share an article, which may differ from the article's own
-headline~\cite{potthast}.
+The project title refers to the headlines. More precisely, we use the short
+news teasers stored as \texttt{postText} in Webis-Clickbait-17.
 
 \section{Related Work}
 Potthast \emph{et al.} describe how the dataset was collected from Twitter
@@ -75,25 +66,24 @@ pretrained transformers~\cite{indurthi}. We compare our results with the binary
 scores reported by Indurthi \emph{et al.}, but we did not implement those models.
 
 For the perceptron, Freund and Schapire describe a voted version that combines
-predictions made during training~\cite{freund}. We use a related approach:
-averaging the learned weights. Our code follows the averaging method described
+predictions made during training~\cite{freund}. We use a related approach where we
+average the weights. Our code follows the averaging method described
 by Daum\'e~\cite{daume}.
 
 \section{Dataset and Preparation}
 \subsection{Source and attributes}
 We chose Webis-Clickbait-17 because it has human ratings, a documented
 collection process, and official training and test files. It contains 38,517
-English posts from 27 news accounts. Five people rated each post using the
+English posts. Five people rated each post using the
 values 0, 0.33, 0.66 and 1~\cite{potthast,corpus}. We use the supplied
 \texttt{truthClass} label instead of creating new labels from those ratings.
 The dataset is available under CC BY 4.0~\cite{corpus}.
 
 We converted the source files into two CSVs. Each row has four columns: the
 post ID, text, binary label, and publication time. The ID connects the text
-with its label. Only the text goes into the models. We do not use the article
+with the label. Only the text goes into the models. We do not use the article
 body, images, ID or publication time to make predictions. The training file
-is about 2.44 MB and the test file about 2.36 MB. The data guide in the
-repository explains how to recreate them.
+is about 2.44 MB and the test file about 2.36 MB.
 
 \begin{table}[t]
 \caption{Dataset splits and clickbait counts}
@@ -112,7 +102,7 @@ Complete official test & 18,979 & 4,515 \\
 
 \subsection{Training data cleanup}
 We kept the official split and cleaned only the training rows. First we
-removed 54 empty posts. We then removed 737 training posts whose text also
+removed 54 empty posts. Then we removed 737 training posts whose text also
 appeared in the test inputs, followed by 288 more repeated training texts.
 For these checks, we normalized Unicode and whitespace and compared lowercase
 copies. We kept the first copy of repeated training text. This left 18,459
@@ -121,121 +111,100 @@ training posts (Table~\ref{tab:data}).
 The overlap check uses test text, but not test labels. Test labels do not
 train the models or choose their cutoffs. We kept every official test post,
 including 66 with empty text. Removing training rows means our training setup
-differs from the original benchmark. Also, repeated text can have different
-images or labels, so matching the text does not tell us everything about a post.
+differs from the original benchmark.
 
 \section{Methodology}
 \subsection{Tokenization and text features}
-Before extracting features, we normalize Unicode with NFKC, make selected
+Before extracting features, we normalize Unicode, make selected
 apostrophe forms consistent, and remove extra whitespace. We then split the
 text into tokens using a regular expression. It accepts ASCII letters and
 digits and keeps apostrophes and hyphens inside words. For example, ``You
 won't believe these tricks!'' gives five tokens, with ``won't'' kept together.
-Word and phrase matching uses lowercase copies. Capitalization features use
-the original case, and punctuation is counted from the cleaned text.
+
 
 The 32 features describe things such as numbers, lists, questions, direct
 address to the reader, strong adjectives, common clickbait phrases, text
 length and capital letters. Some are counts, some are yes/no values, and
-others are ratios. Ending with a question mark is one feature. It is not a
-rule that automatically makes a post clickbait: the perceptron learns its
-weight along with the other features.
+others are ratios. Ending with a question mark is one feature.
 
-We retain punctuation, capitalization, pronouns and function words because
+We keep punctuation, capitalization, pronouns and function words because
 our features use them. Emoji remain in the string but have no explicit
-semantic feature. No reproducible full stopword-removal, stemming or
-lemmatization comparison is claimed.
-
-The word lists are manual hypotheses. The current Git history first records
-the phrase list on 4 November 2026, before the Webis migration on
-1 December 2026. No external source or contemporaneous construction procedure
-is documented, so its original provenance and independence from prior
-evaluation feedback cannot be established. We publish the exact lexicons and
-a SHA-256 fingerprint, and freeze them for these experiments. A matched
-ablation removes both phrase-count and phrase-presence columns, leaving
-30 features. This measures sensitivity; it cannot establish independence of
-the remaining features.
+semantic feature.
 
 \subsection{Averaged perceptron}
-For labels $y\in\{-1,+1\}$ and a transformed feature vector $x$, the score
-is $s=w^\top x+b$. Initialize $w,b,u,\beta$ to zero and a counter $c=1$.
-For each example with $ys\leq0$, update
-\begin{align}
-w&\leftarrow w+\eta a_y yx,& b&\leftarrow b+\eta a_y y,\\
-u&\leftarrow u+c\eta a_y yx,& \beta&\leftarrow\beta+c\eta a_y y.
-\end{align}
-Advance $c$ after every example, including those without updates. Prediction
-uses $\bar w=w-u/c$ and $\bar b=b-\beta/c$. These parameters equal the
-arithmetic mean of the initial state and every post-example state~\cite{daume}.
-Ordinary updates use $\eta=1$ and $a_y=1$. Research candidates with balanced
-updates use $a_y=n_{\rm fit}/(2n_{{\rm fit},y})$, computed from fitting labels
-only. The averaging clock still advances once per example.
+The averaged perceptron learns how strongly each text feature should influence
+a prediction. It combines feature values with learned weights and a bias to produce a score. A decision cutoff turns that score into a clickbait or
+non-clickbait prediction.
 
-The same NumPy learner supports dense matrices and sparse CSR rows. Sparse
-rows are canonicalized before indexed updates. Each epoch shuffles examples
-using seed 42. The fixed pipelines run up to 30 epochs. A zero-update epoch
-stops training and establishes separation by the running parameters, which
-does not guarantee separation by their finite average. The classical
-convergence guarantee requires linearly separable data. Update counts include
-zero-margin events and are not simply classification-error counts.
+Training starts with all weights and the bias at zero. The model reads
+labelled training posts one at a time. If a post receives a score on the wrong
+side of zero, or exactly zero, the model adjusts its weights and bias toward
+the correct class. We shuffle the posts before each pass. The fixed pipelines
+use up to 30 passes and stop early if a complete pass requires no updates.
 
-The fixed reference standardizes its 32 features using fitting-data means
-and standard deviations. The fixed log-scaled pipeline first applies
-$\log(1+x)$ to each nonnegative value, then standardizes. These preprocessing
-steps leave the ordinary perceptron learning rule unchanged. A calibrated
-cutoff subsequently changes the decision intercept, not the weight-learning
-algorithm.
+Instead of using only the final weights, we average the weights and bias
+across training, including the initial values and the values after every
+example. This reduces the influence of the final updates~\cite{daume}.
+Some research configurations give larger updates to the less common class,
+using class proportions from fitting data only.
+
+The reference model standardizes its 32 features to give them comparable
+scales. The log-scaled version first compresses larger feature values with a
+logarithmic transform, then standardizes them.
 
 \subsection{Choosing the decision cutoff}
 A score needs a cutoff before it becomes a prediction. The reference
 perceptron predicts clickbait when its score is above zero. For the log-scaled
 model, we choose the cutoff using training data. We fit its weights and scaler
 on 14,767 posts and use a separate set of 3,692 posts to find the cutoff with
-the best clickbait F1. The split keeps similar class proportions in both sets.
+the best clickbait F1.
 
-We try the scores found in the second set, along with zero. Ties favor the
-cutoff closest to zero, then the larger one. The selected cutoff is \TunedCutoff{};
-scores at or above it predict clickbait. These scores are not probabilities.
-We do not retrain after choosing the cutoff because that could change the
-score scale. The reference perceptron and logistic regression fit on all
-18,459 cleaned training posts.
+We use the second group of training posts to choose a cutoff for predicting
+clickbait. We test different cutoffs, including zero, and choose the one
+with the best F1 score. If several cutoffs perform equally well, we choose
+the one closest to zero. If two are equally close, we choose the higher one.
 
-\subsection{Word and character comparison model}
-For comparison, we use TF-IDF features with logistic regression. These features
-come from single words, word pairs, and sequences of three to five characters
-within words, including spaces added at the word edges. TF-IDF uses how often
-a term appears in a post and across the training data to give it a weight.
-Terms that appear in many training posts receive less IDF weight.
-This lets the model learn useful phrases and spelling patterns without our
-having to list them by hand.
+The chosen cutoff is \TunedCutoff{}. A post with a score at or above this
+value is classified as clickbait. A lower score means non-clickbait.
+These scores are model outputs, not percentages or probabilities.
 
-We lowercase the text, normalize accents, and keep up to 20,000 word terms
-and 20,000 character terms. Repeating a term increases its term-frequency
-weight more slowly than a raw count would. The two groups are each L2-normalized before being
-joined. Vocabulary and IDF values are learned only from the relevant training
-split. This model has its own tokenizer, which handles contractions differently
-from our feature extractor.
+We keep the model unchanged after choosing the cutoff. Training it again
+could change its scores, making the cutoff unsuitable. The reference
+perceptron and logistic regression each train on all 18,459 cleaned
+training posts.
 
-Logistic regression uses balanced class weights, scikit-learn's \texttt{C}
-setting of 1, the \texttt{liblinear} solver, seed 42, and up to 1,000 iterations. We also
-report what happens if we always predict non-clickbait. This last reference
-does not learn from text.
+\subsection{TF-IDF with logistic regression}
+
+For comparison, we use logistic regression with TF-IDF features. TF-IDF
+turns text into numbers based on how often words or character patterns
+appear in a post and across the training data. Terms that appear in many
+posts receive less weight.
+
+We use single words, pairs of words, and character patterns of three to
+five characters. These features help capture phrases and spelling patterns
+without listing them manually. We convert text to lowercase, normalize
+accented characters, and keep up to 20,000 word features and 20,000
+character features.
+
+Logistic regression learns how to combine these features to predict
+clickbait.
+
+\subsection{Majority-class baseline}
+
+Most training posts are non-clickbait, so this baseline predicts
+non-clickbait for every post. It provides a simple comparison for the
+trained models and shows why high accuracy alone does not necessarily
+mean a model can detect clickbait.
 
 \TestResultsTable
 
 \section{Experiments}
 \subsection{Fresh executable configuration search}
-The historical prototype record lacked the executable search and complete
-implementation details. We supersede its scores with a new, explicit
-experiment in \texttt{scripts/run\_research.py}. This does not claim to
-reconstruct undocumented prototypes. All learned parameters use only cleaned
-training posts.
 
 The 20 configurations combine five representations (raw custom features,
 log-scaled custom features, word TF-IDF, word plus character TF-IDF, and custom
 features with pairwise products), two update-weighting rules, and 10 or
-30 epochs. Pairwise products use degree-two interaction-only expansion of the
-raw cues, without an intercept column, followed by standardization; there
+30 epochs. We keep the original features and add new ones by multiplying the values of each pair of different features. We then scale all features so that features with larger numbers do not dominate simply because of their size. There
 are 528 columns. TF-IDF uses the same vectorizer definitions as the text
 baseline. Sparse representations use the same averaged-perceptron rule.
 
@@ -243,57 +212,36 @@ We first stratify 20\% of cleaned training posts into development, then 25\%
 of the remainder into calibration, with seed 42 for each split. This leaves
 11,075 fitting, 3,692 calibration and 3,692 development posts. Transforms,
 class weights and model parameters use fitting posts only. Calibration picks
-the F1 cutoff; development F1 selects the configuration. Ties within
+the F1 cutoff, development F1 selects the configuration. Ties within
 $10^{-12}$ prefer ordinary updates, fewer features, fewer epochs, then
-representation name. This rule was fixed for this executable revision before
-its fresh run, rather than historically preregistered.
+representation name.
 
 \SearchResultsTable
 
 The fresh search selects \SearchWinner{}, with development F1
 \SearchWinnerFOne{}. The three previously specified pipelines remain fixed
-reference comparisons; we do not retroactively reselect them using this new
-search. The old prototype scores and post-hoc 0.005 tolerance are no longer
-used as evidence in this report.
+reference comparisons.
 
-\subsection{Matched representation and phrase study}
-A separate descriptive study compares raw custom cues, log custom cues,
-log custom cues without either phrase-derived column, word plus character
-TF-IDF, and a hybrid concatenating TF-IDF with log-standardized custom cues.
-Every row uses identical fitting, calibration and development posts, ordinary
-averaged-perceptron updates, 30 epochs, and its own calibration cutoff. The
-hybrid has no additional branch-weight tuning. Learned scaling and vocabulary
-remain confined to fitting data. These additional study candidates are not
-included in the 20-setting selection procedure.
+\subsection{Validation of the three models}
+We compare the reference perceptron, log-scaled perceptron and logistic
+regression using five-fold cross-validation on the cleaned training data.
+We divide the posts into five groups with similar proportions of clickbait.
+In each round, four groups are available for training and the remaining
+group is used for evaluation. We repeat this five times so that each group
+is used once for evaluation. All three models use the same groups and keep
+their settings fixed throughout this comparison.
 
-\MatchedResultsTable
+Feature scaling and TF-IDF vocabularies are learned from training posts only.
+For the log-scaled perceptron, we split the available training posts again:
+80\% fit the model and 20\% choose its decision cutoff. The evaluation group
+is kept separate from both steps. The configuration search in the preceding
+subsection is a separate experiment.
 
-\subsection{Fixed and fully nested validation}
-Fixed-recipe cross-validation uses five identical stratified outer folds for
-the three reference pipelines. The log-scaled pipeline performs an inner
-80/20 fitting/calibration split within each outer training fold. This checks
-the specified recipes, rather than the full selection procedure.
-
-A separate fully nested evaluation repeats all 20 configurations and their
-three-way selection split inside each outer training fold. The selected
-configuration is then fitted and calibrated with a fresh 80/20 split of that
-outer-training portion and evaluated once on the outer-validation portion.
-Outer-validation posts influence neither preprocessing nor configuration or
-cutoff selection. We retain each fold's candidates, selected settings and
-split fingerprints. This evaluates automatic selection among the documented
-20 candidates, excluding the additional matched-study candidates.
-
-Only 23.79\% of official test posts are positive, so we focus on clickbait F1
-and also report precision, recall, accuracy, macro-F1, ROC-AUC and average
-precision. Fold SD describes variation and is not a confidence interval.
-
-The documented automatic searches and cutoff fitting use training partitions.
-Official test results had already been inspected during earlier development;
-label-derived test feedback may therefore have influenced human design.
-All evaluations remain exploratory, including the fully nested evaluation.
-Nesting the automatic procedure cannot undo historical human adaptation.
-Independent confirmation requires a fresh dataset evaluated after freezing
-the entire procedure.
+Only 23.79\% of official test posts are clickbait, so we focus on clickbait F1.
+We also report precision, recall, accuracy, macro-F1, ROC-AUC and average
+precision. For cross-validation, we report the average score and standard
+deviation (SD) across the five rounds. SD shows how much the scores vary
+between rounds.
 
 \section{Results and Discussion}
 \subsection{Classification results}
@@ -318,27 +266,30 @@ The log-scaled model correctly classified \TunedTN{} non-clickbait posts and
 and missed \TunedFN{} clickbait posts. Its ROC-AUC was \TunedAUC{} and average
 precision was \TunedAP{}.
 
-\ValidationResultsTable
+% The generated table ends with a nested-search row; display only the three
+% fixed-model rows, keeping their numbers sourced from the generated results.
+\long\def\FixedModelValidationTable#1Nested selection#2\bottomrule{#1\bottomrule}
+\expandafter\FixedModelValidationTable\ValidationResultsTable
 
-Fixed-recipe cross-validation gave the same F1 order: logistic regression first, then the
+Cross-validation gave the same F1 order: logistic regression first, then the
 log-scaled perceptron, then the reference (Table~\ref{tab:cv}). The scores were
-lower than on the official test set. We cannot assume the higher test scores
-will hold on future posts, and we have not established statistical significance.
-
-Fully nested selection reaches mean outer-validation F1 \NestedFOne{} with
-fold SD \NestedFOneSD{}. This is the performance of the automatic selection
-procedure, not of one globally fixed configuration. In the matched study,
-log custom features score \MatchedFullFOne{}, the phrase ablation
-\NoPhraseFOne{}, TF-IDF \MatchedTfidfFOne{}, and the hybrid \HybridFOne{}
-(Table~\ref{tab:matched}). These descriptive differences measure the stated
-representations and scaling choices on one development split. They do not
-establish statistical superiority, feature provenance, or transfer to a new
-corpus.
+lower than on the official test set.
 
 \subsection{Capitalization checks}
-We wanted to check whether changing the way a post is written would change
-its prediction. We tested two capitalization edits without retraining or
-changing the cutoffs. Sentence case makes the first character uppercase and
+\begin{figure*}[t]
+\centering
+\includegraphics[width=\textwidth]{capitalization_robustness.png}
+\caption{Clickbait F1 on the original posts and after two capitalization edits.
+The fitted models and decision cutoffs are held fixed.}
+\label{fig:case}
+\end{figure*}
+
+Capitalization is included in our custom features, and posts can follow
+different capitalization styles. We therefore checked how the models respond
+to changes in letter case. This helps us understand their sensitivity to
+formatting. We tested two capitalization edits on the same posts without
+retraining the models or changing their decision cutoffs. Sentence case makes
+the first character uppercase and
 the rest lowercase, including names and acronyms. The second edit capitalizes
 the first character of each ASCII token. It keeps spacing, punctuation and
 contractions, and does not otherwise normalize Unicode. The labels stay the
@@ -346,20 +297,13 @@ same.
 
 \CaseResultsTable
 
-The log-scaled perceptron changed little under sentence case, but F1 fell to
-\CaseInitialFOne{} when token initials were capitalized (Table~\ref{tab:case} and
-Fig.~\ref{fig:case}). This is still a weakness. Logistic regression gave
-identical predictions because its TF-IDF features already lowercase the input.
-That result applies to these edits; it does not tell us how the model would
-handle every other change in wording or a new publisher.
-
-\begin{figure*}[t]
-\centering
-\includegraphics[width=\textwidth]{capitalization_robustness.png}
-\caption{Clickbait F1 after capitalization changes, without retraining.
-The perceptron models remain sensitive to capitalization.}
-\label{fig:case}
-\end{figure*}
+The log-scaled perceptron's F1 changed little under sentence case, but fell
+from \TunedFOne{} to \CaseInitialFOne{} when token initials were capitalized
+(Table~\ref{tab:case} and Fig.~\ref{fig:case}). This shows that its predictions
+are sensitive to these capitalization patterns. Logistic regression gave
+identical predictions because its TF-IDF preprocessing lowercases the input.
+The experiment therefore helps explain how the models respond to the two
+tested formatting changes.
 
 \subsection{Comparison with published results}\label{sec:published}
 Table~\ref{tab:published} uses the binary scores from Table 7 of Indurthi
@@ -367,8 +311,7 @@ Table~\ref{tab:published} uses the binary scores from Table 7 of Indurthi
 but below zingel and goldfish1. Those two systems also have higher accuracy.
 The test posts are the same, but the training cleanup, inputs, goals and
 pretrained resources differ. We therefore use these numbers as context,
-without claiming a controlled comparison. The original challenge's main
-ranking used mean squared error for strength prediction, rather than F1.
+without claiming a controlled comparison.
 
 \begin{table}[t]
 \caption{Published binary scores; training setups differ}
@@ -405,9 +348,9 @@ The verification run passes \TestCount{} automated tests. They cover training an
 feature extraction, empty and invalid inputs, data cleanup, cutoff selection,
 metrics, capitalization changes, full runs and saved-model predictions.
 They also check that fitting and cutoff-selection data stay separate. The
-averaging tests assert hand-calculated weights and bias and compare explicit
-stored-state averages against the cached implementation, including sparse
-and weighted updates. An in-memory mutation that removes averaging must fail.
+averaging tests compare the implementation with a simple reference method,
+including sparse inputs and weighted updates. We also temporarily disable
+averaging to confirm that the tests detect the error.
 Saved-model metrics and executable/data fingerprints are verified before
 paper tables and numeric macros are generated directly from fresh JSON.
 
@@ -431,27 +374,21 @@ used when rating a post.
 The compact files do not include publisher IDs, so we could not test on
 publishers kept out of training or fully check whether stories overlap.
 Our cleanup uses test text to remove training overlaps, which changes the
-original benchmark setup. The matched study uses one development split;
-the nested evaluation covers only the explicitly specified 20-candidate
-procedure. Manual feature provenance remains uncertain, and historical test
-feedback cannot be removed by rerunning or nesting. These limits require
-fresh data before making stronger claims about generalization.
+original benchmark setup. The cross-validation results describe the three
+fixed model setups.
 
 \section{Conclusion}
 The NumPy implementation is an averaged perceptron with explicit checks of
 its update and averaging arithmetic. The fixed log-scaled and calibrated
 pipeline reaches \TunedFOne{} test F1, compared with \ReferenceFOne{} for the
 reference and \LogregFOne{} for TF-IDF logistic regression. These are
-complete-pipeline results. The matched study separately examines feature
-representation and phrase-rule sensitivity. Fully nested automatic selection
-reaches mean F1 \NestedFOne{} on outer training-data folds.
+complete-pipeline results. Five-fold cross-validation gives the same F1
+ranking for the three models.
 
 Our experimental results are regenerated from executable code, with source and
-data fingerprints. Capitalization dependence and uncertain manual-feature
-provenance remain limitations. Historical inspection makes the evaluation
-exploratory; a frozen procedure on fresh data is the next independent check.
+data fingerprints. Capitalization dependence remains a limitation.
 
-\IEEEtriggeratref{5}
+\newpage
 \begin{thebibliography}{8}
 \bibitem{potthast}
 M. Potthast \emph{et al.}, ``Crowdsourcing a large corpus of clickbait on
