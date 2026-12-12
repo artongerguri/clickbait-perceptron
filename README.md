@@ -205,9 +205,9 @@ The training matrix has 18,459 rows and 32 columns of `float64` values and uses 
 
 | Model | Features | Fit time | ROC-AUC |
 |---|---:|---:|---:|
-| Reference perceptron | 32 | 4.126 s | 0.8242 |
-| Optimized perceptron | 32 | 3.528 s | 0.8333 |
-| Logistic regression with TF-IDF | 40,000 | 3.375 s | 0.8745 |
+| Reference perceptron | 32 | 3.433 s | 0.8242 |
+| Optimized perceptron | 32 | 3.255 s | 0.8333 |
+| Logistic regression with TF-IDF | 40,000 | 2.817 s | 0.8745 |
 
 We timed each model once, including feature extraction and threshold selection where applicable, but excluding cross-validation. We could save time by extracting the 32 raw features once for both perceptrons. Each model would still fit its own scaler on its training data.
 
@@ -268,5 +268,3 @@ When we capitalized every word, the optimized perceptron raised 1,237 fewer fals
 **[7]** H. Daumé III, *Practical Structured Learning Techniques for Natural Language Processing*, Ph.D. dissertation, University of Southern California, 2006.
 
 **[8]** M. Potthast *et al.*, “Webis Clickbait Corpus 2017 (Webis-Clickbait-17),” Zenodo, 2018, DOI 10.5281/zenodo.5530410.
-
-<!-- Maintain README.md (English) and README.proposed.md (Albanian) together. The legacy scripts/update_report.py rewrites README.md, so run it in a separate copy when rebuilding the paper. -->
