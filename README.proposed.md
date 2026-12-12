@@ -62,13 +62,13 @@ Numri në fillim të titullit e rriti rezultatin më shumë se çdo tipar tjetë
 
 ## Të dhënat dhe përgatitja e tyre
 
-Zgjodhëm **Webis-Clickbait-17** për dy arsye. Të dhënat kanë një ndarje zyrtare për trajnim dhe testim, ndërsa secilin postim e kanë vlerësuar pesë persona. Postimet vijnë nga **27 botues lajmesh**. Përdorim etiketën binare `truthClass` që kanë përcaktuar autorët. Të dhënat janë publikuar me licencën CC BY 4.0 [1], [8].
+[Webis-Clickbait-17](https://webis.de/data/webis-clickbait-17.html) përmban **38 517 postime në Twitter** nga 27 media të mëdha amerikane, bashkë me informacione për artikujt që lidhen me to. E zgjodhëm këtë dataset sepse autorët i kishin ndarë postimet në dy grupe për trajnim dhe testim, dhe secilin postim e kishin vlerësuar pesë persona. Për të dalluar postimet *clickbait* nga të tjerat, përdorëm etiketën `truthClass` që autorët i dhanë secilit postim në bazë të këtyre vlerësimeve. Të dhënat janë publikuar me licencën CC BY 4.0 [1], [8].
 
-| Fajlli | Postime | Clickbait | Madhësia në bajtë |
-|---|---:|---:|---:|
-| `webis17_train.csv` | 19 538 | 4 761 | 2 439 814 |
-| `webis17_test.csv` | 18 979 | 4 515 | 2 360 430 |
-| **Gjithsej** | **38 517** | **9 276** | **4 800 244 (4,58 MiB)** |
+| Fajlli | Postime para pastrimit | Postime pas pastrimit | Clickbait para pastrimit | Madhësia në bajtë |
+|---|---:|---:|---:|---:|
+| `webis17_train.csv` | 19 538 | 18 459 | 4 761 | 2 439 814 |
+| `webis17_test.csv` | 18 979 | 18 979 | 4 515 | 2 360 430 |
+| **Gjithsej** | **38 517** | **37 438** | **9 276** | **4 800 244 (4,58 MiB)** |
 
 Çdo fajll CSV ka **katër kolona (atribute)**. Me `id` e lidhim postimin me vlerësimin përkatës. Tri kolonat e tjera përmbajnë tekstin e postimit (`text`), etiketën (`clickbait`) dhe kohën e publikimit (`postTimestamp`). Të 32 tiparet i nxjerrim vetëm nga `text`.
 

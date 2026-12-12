@@ -62,13 +62,13 @@ The opening number added the most to the score. Capitalization and the negative 
 
 ## Dataset and preparation
 
-We chose **Webis-Clickbait-17** for its official train/test split and five human ratings per post. It includes posts from **27 news publishers**. We use the authors’ binary label, `truthClass`. The dataset is available under CC BY 4.0 [1], [8].
+[Webis-Clickbait-17](https://webis.de/data/webis-clickbait-17.html) contains **38,517 Twitter posts** from 27 major US news publishers, along with information about the articles linked in those posts. We chose this dataset because it comes with an official training and test split and five people rated each post. We used `truthClass`, the label the authors assigned to each post based on those ratings, to distinguish *clickbait* from *non-clickbait*. The dataset is available under CC BY 4.0 [1], [8].
 
-| File | Posts | Clickbait | Size in bytes |
-|---|---:|---:|---:|
-| `webis17_train.csv` | 19,538 | 4,761 | 2,439,814 |
-| `webis17_test.csv` | 18,979 | 4,515 | 2,360,430 |
-| **Total** | **38,517** | **9,276** | **4,800,244 (4.58 MiB)** |
+| File | Posts before cleaning | Posts after cleaning | Clickbait before cleaning | Size in bytes |
+|---|---:|---:|---:|---:|
+| `webis17_train.csv` | 19,538 | 18,459 | 4,761 | 2,439,814 |
+| `webis17_test.csv` | 18,979 | 18,979 | 4,515 | 2,360,430 |
+| **Total** | **38,517** | **37,438** | **9,276** | **4,800,244 (4.58 MiB)** |
 
 Each CSV file has **four columns**. We use `id` to match a post with its rating. The other columns contain the post itself (`text`), its label (`clickbait`) and the time it was published (`postTimestamp`). All 32 features come from `text` alone.
 
